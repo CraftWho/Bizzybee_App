@@ -2969,7 +2969,45 @@ class DatabaseManager {
                     else if (o.kind === 'daily') { this.addDailyTask(base); ok = true; }
                     else if (o.kind === 'todo') { this.addTodo({ ...base, dueDate: o.dueDate || null }); ok = true; }
                     else if (o.kind === 'habit') { this.addHabit({ ...base, positive: true, negative: false }); ok = true; }
-                    else why = 'Can only add dailies, To-Dos and habits';
+                    // Nov 26 2026 (Craft): ADD A QUEST and ADD A TASK TO A QUEST (Claude API). Both go through the
+                    // quest form's own code (saveQuestForm), so the result is the same as a quest typed in the app.
+                    // A quest is NOT put in focus unless the request says focus: true. A second quest with the same
+                    // name, or a second task with the same name in that quest, is refused: a repeated send makes no doubles.
+                    else if (o.kind === 'quest') {
+                        const row = (t) => { const d = DIFF[norm(t && t.difficulty)] || 'Easy', m = Number(t && t.minutes) > 0 ? Number(t.minutes) : 15;
+                            return { id: null, label: String((t && t.label) || '').trim().slice(0, 200), difficulty: d, minutes: m, xp: xpForMinutes(m, d), module: t && t.module ? String(t.module).trim().slice(0, 120) : null }; };
+                        const rows = (Array.isArray(o.tasks) ? o.tasks : []).slice(0, 100).map(row).filter(r => r.label);
+                        if ((this.state.quests || []).some(q => norm(q.title || q.name) === norm(base.label))) why = 'A quest with that name already exists';
+                        else if (!rows.length) why = 'A quest needs at least one task';
+                        else {
+                            const q = this.saveQuestForm(null, { title: base.label, objective: String(o.objective || o.notes || '').slice(0, 2000), category: o.category === 'side' ? 'side' : 'main',
+                                source: o.sourceUrl && /^https?:\/\//i.test(o.sourceUrl) ? { label: o.sourceLabel || o.sourceUrl, url: o.sourceUrl } : null, tasks: rows, makeActive: o.focus === true, deadline: o.deadline });
+                            // Two quests added in the same millisecond would share an id (it is made from the clock).
+                            if (q && this.state.quests.filter(x => x.id === q.id).length > 1) {
+                                const old = q.id.toLowerCase(), id = `${q.id}-${this.state.quests.length}`;
+                                q.tasks.forEach(t => { if (String(t.id).startsWith(old + '-')) t.id = id.toLowerCase() + String(t.id).slice(old.length); });
+                                if (this.state.activeQuestId === q.id && o.focus === true) this.state.activeQuestId = id;
+                                q.id = id;
+                            }
+                            ok = !!q; if (!q) why = 'Could not make the quest';
+                        }
+                    }
+                    else if (o.kind === 'quest-task') {
+                        const q = (this.state.quests || []).find(x => (o.questId && x.id === o.questId) || (!o.questId && o.questTitle && norm(x.title || x.name) === norm(o.questTitle)));
+                        if (!q) why = 'Quest not found';
+                        else if ((q.tasks || []).some(t => norm(t.label || t.title) === norm(base.label))) why = 'That quest already has a task with that name';
+                        else {
+                            const mod = o.module ? String(o.module).trim().slice(0, 120) : null;
+                            const task = { id: `${q.id.toLowerCase()}-t${Date.now()}-${(q.tasks || []).length}`, label: base.label, ...(mod ? { module: mod } : {}), minutes, xp: base.xp, completed: false, dateCompleted: null, link: null, difficulty: diff };
+                            // Beside the other tasks of its part when the part exists, else at the end.
+                            const list = q.tasks || (q.tasks = []);
+                            let at = -1; if (mod) list.forEach((t, i) => { if (norm(t.module) === norm(mod)) at = i; });
+                            if (at >= 0) list.splice(at + 1, 0, task); else list.push(task);
+                            this._updateQuestCompletionState(q);   // a finished quest opens again when it gets a new task
+                            ok = true;
+                        }
+                    }
+                    else why = 'Can only add dailies, To-Dos, habits, quests and quest tasks';
                 } else {
                     const hit = find(o.kind, o);
                     if (!hit) why = 'Not found';

@@ -7,6 +7,9 @@
 //      { op: 'complete' | 'uncomplete' | 'remove', kind, id | label }
 //      { op: 'update', kind, id | label, fields: { label?, notes?, minutes?, difficulty?, dueDate? } }
 //      { op: 'habit', id | label, dir: '+' | '-' }
+// Nov 26 2026 (Craft): quests too (the shapes are in ../lib/inbox.mjs):
+//      { op: 'add', kind: 'quest', label, objective?, category?, deadline?, focus?, tasks: [{ label, minutes?, difficulty?, module? }] }
+//      { op: 'add', kind: 'quest-task', questId | questTitle, label, minutes?, difficulty?, module? }
 import { randomUUID } from 'node:crypto';
 import { json, readLatest, plain } from '../lib/cloud-store.mjs';
 import { keys, hashKey, validKey, cleanOp, addToInbox, readInbox } from '../lib/inbox.mjs';
@@ -41,7 +44,11 @@ export function summarize(state, now = new Date()) {
         dailies: (state.dailyTasks || []).map(t => ({ ...pick(t), doneToday: (t.completedDates || []).includes(day) })),
         todos: (state.todos || []).filter(t => !t.completed).map(t => ({ ...pick(t), dueDate: t.dueDate || null })),
         habits: (state.habits || []).map(h => ({ ...pick(h), up: h.positive !== false, down: !!h.negative })),
-        quests: (state.quests || []).map(q => ({ id: q.id, title: q.title || q.name || '', open: (q.tasks || []).filter(t => !t.completed).length, done: (q.tasks || []).filter(t => t.completed).length })),
+        // Nov 26 2026 (Craft): each quest also lists its tasks (id, name, part, done), so Claude can find one to
+        // tick or see what a quest already holds before adding to it. "focus" is the quest in focus on Home.
+        quests: (state.quests || []).map(q => ({ id: q.id, title: q.title || q.name || '', category: q.category || 'main', focus: q.id === state.activeQuestId,
+            open: (q.tasks || []).filter(t => !t.completed).length, done: (q.tasks || []).filter(t => t.completed).length,
+            tasks: (q.tasks || []).map(t => ({ id: t.id, label: t.label || t.title || '', module: t.module || null, minutes: t.minutes || null, done: !!t.completed })) })),
         updatedAt: state.updatedAt || null,
     };
 }

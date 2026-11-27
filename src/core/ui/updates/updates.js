@@ -30,6 +30,8 @@ const WHATS_NEW = [
         // Nov 24 2026 (Craft): one back rule (BBNav in app.js).
         { icon: '⬅️', title: 'Back goes back one page', text: 'After you save or cancel a form, back no longer opens the form again. The phone\'s back key and the ← button now agree.' },
         { icon: '🗑️', title: 'Delete a backup', text: 'Each backup, the safety copy and each cloud backup has a Delete button. It asks first.', href: 'features/settings/settings.html' },
+        // Nov 26 2026 (Craft): the Claude API adds quests and quest tasks.
+        { icon: '🗺️', title: 'Claude can add quests', text: 'Ask Claude for a quest and it lands on your phone with every task. It can add a task to a quest you have too. Logged and undoable.', href: 'features/quests/quests.html' },
       ],
       // Nov 26 2026 (Craft): two cloud fixes before more people join (cloud-sync.js).
       fixed: [

@@ -13,14 +13,48 @@ export const validKey = (k) => typeof k === 'string' && /^bbk_[A-Za-z0-9_-]{32}$
 
 // The things the API (and voice) may ask for. Anything else is refused.
 export const OPS = ['add', 'complete', 'uncomplete', 'remove', 'update', 'habit'];
-export const KINDS = ['daily', 'todo', 'habit', 'quest-task'];
+export const KINDS = ['daily', 'todo', 'habit', 'quest-task', 'quest'];
+// Nov 26 2026 (Craft): the API can ADD A QUEST (with its tasks) and ADD A TASK TO A QUEST.
+//   { op: 'add', kind: 'quest', label, objective?, category?: 'main'|'side', deadline?: 'YYYY-MM-DD', focus?: true,
+//     sourceUrl?, sourceLabel?, tasks: [{ label, minutes?, difficulty?, module? }] }      (1 to 100 tasks)
+//   { op: 'add', kind: 'quest-task', questId | questTitle, label, minutes?, difficulty?, module? }
+// A quest can only be added here. Changing or deleting a quest stays in the app.
+export const MAX_QUEST_TASKS = 100;
 const str = (v, n = 200) => typeof v === 'string' ? v.slice(0, n).trim() : undefined;
+const mins = (v) => v != null && Number.isFinite(Number(v)) ? Math.max(1, Math.min(600, Math.round(Number(v)))) : undefined;
+function cleanQuest(o) {
+    const label = str(o.label);
+    if (!label || !Array.isArray(o.tasks) || o.tasks.length > MAX_QUEST_TASKS) return null;
+    const tasks = [];
+    for (const t of o.tasks) {
+        if (!t || typeof t !== 'object') return null;
+        const row = { label: str(t.label) };
+        if (!row.label) return null;
+        const m = mins(t.minutes); if (m) row.minutes = m;
+        for (const k of ['difficulty', 'module']) { const v = str(t[k], 120); if (v) row[k] = v; }
+        tasks.push(row);
+    }
+    if (!tasks.length) return null;   // a quest is finished one task at a time: it needs at least one
+    const out = { op: 'add', kind: 'quest', label, tasks };
+    const objective = str(o.objective, 2000); if (objective) out.objective = objective;
+    if (o.category === 'side' || o.category === 'main') out.category = o.category;
+    if (typeof o.deadline === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.deadline)) out.deadline = o.deadline;
+    if (o.focus === true) out.focus = true;
+    const url = str(o.sourceUrl, 500);
+    if (url && /^https?:\/\//i.test(url)) { out.sourceUrl = url; const sl = str(o.sourceLabel, 120); if (sl) out.sourceLabel = sl; }
+    return out;
+}
 export function cleanOp(o) {
     if (!o || typeof o !== 'object' || !OPS.includes(o.op)) return null;
     const kind = o.op === 'habit' ? 'habit' : o.kind;
     if (!KINDS.includes(kind)) return null;
+    if (kind === 'quest') return o.op === 'add' ? cleanQuest(o) : null;
     const out = { op: o.op, kind };
     for (const k of ['id', 'label', 'notes', 'difficulty', 'dueDate', 'questId', 'questTitle']) { const v = str(o[k], k === 'notes' ? 2000 : 200); if (v) out[k] = v; }
+    if (o.op === 'add' && kind === 'quest-task') {
+        if (!out.label || (!out.questId && !out.questTitle)) return null;   // a new task must say which quest it joins
+        const mod = str(o.module, 120); if (mod) out.module = mod;
+    }
     if (o.minutes != null && Number.isFinite(Number(o.minutes))) out.minutes = Math.max(1, Math.min(600, Math.round(Number(o.minutes))));
     if (o.op === 'habit') out.dir = o.dir === '-' || o.dir === 'down' ? '-' : '+';
     if (o.op === 'update' && o.fields && typeof o.fields === 'object') {
