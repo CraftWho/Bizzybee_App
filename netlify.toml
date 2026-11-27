@@ -79,55 +79,9 @@
   status = 404
   force = true
 
-# Habits and To-Dos became core features on 2026-10-09 and moved from
-# src/plugins/ to src/features/. Old bookmarks still land on the new pages.
-[[redirects]]
-  from = "/src/plugins/habits/*"
-  to = "/src/features/habits/:splat"
-  status = 301
-
-[[redirects]]
-  from = "/src/plugins/todos/*"
-  to = "/src/features/todos/:splat"
-  status = 301
-
-# Dictionary became a plugin on 2026-10-11 (src/features/ -> src/plugins/).
-[[redirects]]
-  from = "/src/features/dictionary/*"
-  to = "/src/plugins/dictionary/:splat"
-  status = 301
-
-# Oct 31 2026 (Craft): Colony was renamed Hive Mind (pages and folders).
-# Code links were all updated; these catch old bookmarks, home-screen links
-# and phone alarms scheduled before the rename. The ?query is kept.
-[[redirects]]
-  from = "/src/features/colony/colony.html"
-  to = "/src/features/hive-mind/hive-mind.html"
-  status = 301
-[[redirects]]
-  from = "/src/features/colony/hive-visit.html"
-  to = "/src/features/hive-mind/hive-visit.html"
-  status = 301
-[[redirects]]
-  from = "/src/features/colony-bees/colony-bees.html"
-  to = "/src/features/hive-bees/hive-bees.html"
-  status = 301
-
-# Oct 2026 cleanup: the login helper pages moved out of the project root.
-[[redirects]]
-  from = "/reset-password.html"
-  to = "/src/core/login/reset-password.html"
-  status = 301
-
-[[redirects]]
-  from = "/request-access.html"
-  to = "/src/features/request-access/request-access.html"
-  status = 301
-
-[[redirects]]
-  from = "/suggestions.html"
-  to = "/src/features/suggestions/suggestions.html"
-  status = 301
+# Nov 27 2026 (Craft): the 9 old-address redirects were removed (old plugin paths for Habits, To-Dos and
+# Dictionary, the Colony names, and three pages that once sat in the site root). Every link in the app
+# already uses the real address. An old bookmark to one of them now shows the Not Found page.
 
 # Nov 15 2026 (Craft): only the main branch deploys to Netlify. Test branches (like
 # `beta`, which GitHub Pages serves for free) and pull requests never cost credits.
