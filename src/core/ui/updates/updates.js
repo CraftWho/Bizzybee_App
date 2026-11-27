@@ -32,6 +32,8 @@ const WHATS_NEW = [
         { icon: '🗑️', title: 'Delete a backup', text: 'Each backup, the safety copy and each cloud backup has a Delete button. It asks first.', href: 'features/settings/settings.html' },
         // Nov 26 2026 (Craft): the Claude API adds quests and quest tasks.
         { icon: '🗺️', title: 'Claude can add quests', text: 'Ask Claude for a quest and it lands on your phone with every task. It can add a task to a quest you have too. Logged and undoable.', href: 'features/quests/quests.html' },
+        // Nov 27 2026 (Craft): the progress floor (save-state.mjs, cloud-sync.js).
+        { icon: '🛡️', title: 'Your level is protected', text: 'An older copy can no longer replace a save with more progress by mistake. BizzyBee shows both levels and asks first.', href: 'features/settings/settings.html' },
       ],
       // Nov 26 2026 (Craft): two cloud fixes before more people join (cloud-sync.js).
       fixed: [

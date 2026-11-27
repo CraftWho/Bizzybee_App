@@ -73,7 +73,7 @@ const CloudSyncAuto = (() => {
         if (!sameAccount()) throw new Error('Account changed. Reload before syncing.');
         if (!response.ok || !result.ok) {
             const error = new Error(result.error || 'Cloud request failed.');
-            error.status = response.status; error.code = result.code || null;
+            error.status = response.status; error.code = result.code || null; error.detail = result;
             throw error;
         }
         return result;
@@ -178,6 +178,8 @@ const CloudSyncAuto = (() => {
             running = false;
             if (error.code === 'not-main') { running = false; viewOnly = true; showViewOnly(error.main); return proposeChanges(); }
             if (error.code === 'other-device') { running = false; goInactive(); otherDevice(); return false; }
+            // Nov 27 2026 (Craft): the progress floor stopped this save. Ask which copy, like any other device clash.
+            if (error.code === 'lower-progress') { running = false; goInactive(); otherDevice(); return false; }
             if (error.status === 409 && tries < 1) {
                 // Another tab on THIS device saved first (tabs share the device
                 // copy, so it's already here). Take the new revision and resend.
@@ -208,14 +210,15 @@ const CloudSyncAuto = (() => {
             window.location.reload();
         } finally { running = false; }
     }
-    async function useDeviceCopy() {
+    // confirmed: you already chose this copy on purpose (a restore you just made), so the progress floor does not ask again.
+    async function useDeviceCopy({ confirmed = false } = {}) {
         if (running || !ready) throw new Error('Wait for the current sync to finish.');
         running = true;
         clearTimeout(timer);
         try {
             const current = await request('load-state');
             const snapshot = Vault.exportFullState();
-            const result = await request('save-state', { data: snapshot, revision: current.revision, preservePrevious: true, device: deviceId(), takeover: true });
+            const result = await saveOver({ data: snapshot, revision: current.revision, preservePrevious: true, device: deviceId(), takeover: true }, { confirmed });
             acknowledge(result);
             conflict = false; inactive = false;
             if (snapshot === Vault.exportFullState()) localStorage.setItem(Vault.storageKey + ':dirty', 'false');
@@ -242,7 +245,8 @@ const CloudSyncAuto = (() => {
             Vault.createLocalBackup('Before cloud backup restore');
             const current = await request('load-state');
             if (before !== Vault.exportFullState()) throw new Error('Progress changed while preparing the restore. Try again.');
-            const result = await request('save-state', { data: backup.data, revision: current.revision, preservePrevious: true, device: deviceId(), takeover: true });
+            // A restore is asked for by name and confirmed before it starts, so it may go below the progress floor.
+            const result = await request('save-state', { data: backup.data, revision: current.revision, preservePrevious: true, device: deviceId(), takeover: true, confirmLower: true });
             if (before !== Vault.exportFullState()) {
                 conflict = true;
                 throw new Error('Backup restored in cloud. New device edits were preserved; choose a copy in Cloud settings.');
@@ -405,14 +409,60 @@ const CloudSyncAuto = (() => {
         });
     }
     // Keep this device's copy: the cloud copy is backed up first, then this device saves over it.
+    // Returns true when you chose to keep the newer cloud save instead (it is loaded, and the page reloads).
     async function keepDevice(result) {
         const snapshot = Vault.exportFullState();
-        const saved = await request('save-state', { data: snapshot, revision: result.revision ?? null, preservePrevious: true, device: deviceId(), takeover: true });
+        let saved;
+        try { saved = await saveOver({ data: snapshot, revision: result.revision ?? null, preservePrevious: true, device: deviceId(), takeover: true }); }
+        catch (e) { if (e.code !== 'kept-newer') throw e; await claim(result); return true; }
         acknowledge(saved);
         if (snapshot === Vault.exportFullState()) localStorage.setItem(Vault.storageKey + ':dirty', 'false');
         inactive = false;
         const bar = document.getElementById('bb-inactive'); if (bar) bar.remove();
         log('upload', 'This device is saving again. The old cloud copy is in Backups.');
+        return false;
+    }
+    // ---- The progress floor (Nov 27 2026, Craft) ----
+    // The cloud refuses a save that would REPLACE its copy with one that has less XP ('lower-progress'). Then this
+    // pop-up shows both levels. "Keep the newer save" is the first button. "Replace anyway" sends it again, confirmed.
+    function askLower(cloud, yours) {
+        return new Promise((resolve) => {
+            const esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            const n = (v) => v !== null && v !== undefined && Number.isFinite(Number(v)) ? Number(v).toLocaleString() : '?';
+            const w = document.createElement('div');
+            w.className = 'bbf-cover'; w.id = 'bb-lower'; w.setAttribute('role', 'alertdialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-labelledby', 'bbf-t');
+            w.innerHTML = `<style>.bbf-cover{position:fixed;inset:0;z-index:9950;background:#050402;display:flex;align-items:center;justify-content:center;padding:14px;font:14px/1.4 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#f1ede2}
+                .bbf{width:100%;max-width:400px;background:linear-gradient(#1a140b,#120d06);border:1px solid #ffcc00;border-top:2px solid #dc143c}
+                .bbf h2{margin:0;padding:9px 12px;background:#0b0803;border-bottom:1px solid #4a3c08;color:#ffcc00;font:700 15px/1.25 'Courier Prime','Courier New',monospace;letter-spacing:.06em;text-transform:uppercase}
+                .bbf-in{padding:12px;display:grid;gap:10px}.bbf p{margin:0}.bbf .m{color:#b5a888;font-size:13px}
+                .bbf-vs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.bbf-vs div{padding:9px;background:#221a0d;border:1px solid #4a3c08;min-width:0}.bbf-vs .new{border-color:#ffcc00}
+                .bbf-vs b{display:block;font:700 12px 'Courier Prime','Courier New',monospace;letter-spacing:.08em;text-transform:uppercase;color:#ffcc00}
+                .bbf-vs span{display:block;font:700 18px 'Courier Prime','Courier New',monospace;color:#fff}.bbf-vs small{color:#b5a888;font-size:12px}
+                .bbf button{display:block;width:100%;padding:12px;font:700 14px 'Courier Prime','Courier New',monospace;cursor:pointer;border:1px solid #ffcc00}
+                .bbf .a{background:#ffcc00;color:#1a1000}.bbf .b{background:#0b0803;color:#b5a888;border-color:#4a3c08}</style>
+                <div class="bbf"><h2 id="bbf-t">This would lower your progress</h2><div class="bbf-in">
+                <div class="bbf-vs"><div class="new"><b>Cloud save</b><span>Level ${esc(n(cloud && cloud.level))}</span><small>${esc(n(cloud && cloud.xp))} XP${cloud && cloud.device ? ' · ' + esc(cloud.device) : ''}</small></div>
+                <div><b>This device</b><span>Level ${esc(n(yours && yours.level))}</span><small>${esc(n(yours && yours.xp))} XP</small></div></div>
+                <p>The copy on this device has <b>less progress</b> than your cloud save. Nothing has been replaced.</p>
+                <p class="m">Keep the newer save leaves your cloud save as it is. Replace anyway keeps the old cloud save in Backups.</p>
+                <button type="button" class="a" data-k="keep">Keep the newer save</button><button type="button" class="b" data-k="replace">Replace anyway</button></div></div>`;
+            w.addEventListener('click', (e) => { const b = e.target.closest('button[data-k]'); if (!b) return; w.remove(); resolve(b.dataset.k); });
+            const add = () => document.body.appendChild(w);
+            if (document.body) add(); else document.addEventListener('DOMContentLoaded', add);
+        });
+    }
+    // A save that replaces the cloud copy. Asks first when the cloud says it would lower your progress.
+    async function saveOver(body, { confirmed = false } = {}) {
+        try { return await request('save-state', confirmed ? { ...body, confirmLower: true } : body); }
+        catch (e) {
+            if (e.code !== 'lower-progress') throw e;
+            const d = e.detail || {};
+            log('review', `Stopped a save with less progress: this device Lv ${d.yours && d.yours.level} · ${d.yours && d.yours.xp} XP, cloud Lv ${d.cloud && d.cloud.level} · ${d.cloud && d.cloud.xp} XP`);
+            const pick = await askLower(d.cloud, d.yours);
+            if (pick !== 'replace') { log('choice', 'Kept the newer cloud save'); const err = new Error('Kept the newer cloud save. Nothing was replaced.'); err.code = 'kept-newer'; throw err; }
+            log('choice', 'Replaced the cloud save with a copy that has less progress');
+            return await request('save-state', { ...body, confirmLower: true });
+        }
     }
     // Another device saved while this one was open: ask, don't go quiet.
     let asking = false, startFails = 0, nextStart = 0;
@@ -466,7 +516,7 @@ const CloudSyncAuto = (() => {
                 // Nov 20 2026 (Craft): REVIEW FIRST. Nothing replaces anything until you pick a copy.
                 const pick = await reviewCopies(result);
                 if (pick === 'cloud') { if (await claim(result)) return; }
-                else await keepDevice(result);
+                else if (await keepDevice(result)) return;
             } else if (result.data && result.revision !== revision) {
                 // This device is active; another tab of it saved. Same device
                 // copy, so just take the new revision.
@@ -566,7 +616,7 @@ const CloudSyncAuto = (() => {
     window.addEventListener('cloud-sync-ready', async () => {
         if (localStorage.getItem('bizzybee_after_restore') !== '1') return;
         localStorage.removeItem('bizzybee_after_restore');
-        try { await useDeviceCopy(); log('upload', 'Restored copy saved to the cloud. The old cloud copy is in Backups.'); if (typeof Toast !== 'undefined') Toast.show('☁️ Restored copy is now your cloud copy too.', 'positive'); }
+        try { await useDeviceCopy({ confirmed: true }); log('upload', 'Restored copy saved to the cloud. The old cloud copy is in Backups.'); if (typeof Toast !== 'undefined') Toast.show('☁️ Restored copy is now your cloud copy too.', 'positive'); }
         catch (e) { failure('Restored here, but the cloud upload failed: ' + e.message); }
     });
     window.addEventListener('cloud-sync-ready', () => { try { if (!sessionStorage.getItem('bb_open_logged')) { sessionStorage.setItem('bb_open_logged', '1'); log('open', 'App opened, cloud ready'); } } catch { /* fine */ } indicator(); });
