@@ -131,6 +131,16 @@ const CloudSyncAuto = (() => {
             if (!imported.ok) throw new Error(imported.error);
             log('load', 'Loaded the cloud copy' + (result.meta && result.meta.device ? ` (from ${result.meta.device})` : ''));
         }
+        // Nov 26 2026 (Craft): a device that is NOT the main one only LOADS the cloud copy. It used to try to save
+        // it back too; the cloud refused (only the main device writes), start-up failed, and it tried again every
+        // 30 seconds for as long as the page stayed open.
+        if (viewOnly) {
+            acknowledge(result);
+            if (result.data) setBase(result.data);
+            localStorage.setItem(Vault.storageKey + ':dirty', 'false');
+            if (changed && reload) window.location.reload();
+            return changed;
+        }
         const data = result.data || Vault.exportFullState();
         const saved = await request('save-state', { data, revision: result.revision ?? null, device: deviceId(), takeover: true });
         acknowledge(saved);
@@ -300,6 +310,12 @@ const CloudSyncAuto = (() => {
             if (document.body) add(); else document.addEventListener('DOMContentLoaded', add);
         });
     }
+    // Nov 26 2026 (Craft): NEVER APPLY THE SAME CHANGE TWICE. The ids of inbox items this device already handled
+    // are kept on the device. If telling the cloud "done" fails (bad signal), the item is still in the inbox next
+    // time: it is skipped here and only the "done" is sent again. Before this, a Claude change could land twice.
+    const HANDLED = () => Vault.storageKey + ':inboxDone';
+    function handledIds() { try { const l = JSON.parse(localStorage.getItem(HANDLED()) || '[]'); return Array.isArray(l) ? l : []; } catch { return []; } }
+    function markHandled(id) { try { const l = handledIds(); if (!l.includes(id)) { l.push(id); localStorage.setItem(HANDLED(), JSON.stringify(l.slice(-400))); } } catch { /* storage full: the old risk, nothing worse */ } }
     let inboxBusy = false;
     async function syncInbox() {
         if (!ready || inboxBusy || !enabled() || Vault.devTest) return;
@@ -314,18 +330,22 @@ const CloudSyncAuto = (() => {
             viewOnly = false;
             const items = box.items || [];
             if (!items.length) return;
-            const done = [];
-            for (const it of items.filter(i => i.kind === 'ops')) {
+            const seen = new Set(handledIds());
+            const done = items.filter(i => seen.has(i.id)).map(i => i.id);   // handled before, "done" never arrived
+            const fresh = items.filter(i => !seen.has(i.id));
+            for (const it of fresh.filter(i => i.kind === 'ops')) {
                 const who = it.from === 'claude' ? 'Claude' : it.from === 'voice' ? 'Voice' : 'API';
                 const res = Vault.applyOps(it.ops || [], { src: it.from || 'claude', note: `${who}${it.note ? ': ' + it.note : ''}` });
                 const ok = res.filter(r => r.ok).length;
+                markHandled(it.id);
                 done.push(it.id);
                 if (typeof Toast !== 'undefined') Toast.show(`${it.from === 'claude' ? '🤖' : '🎙️'} ${who} made ${ok} change${ok === 1 ? '' : 's'}${res.length > ok ? ` (${res.length - ok} skipped)` : ''}. It's in the change log.`, 'positive');
             }
-            for (const it of items.filter(i => i.kind === 'diff')) {
+            for (const it of fresh.filter(i => i.kind === 'diff')) {
                 const pick = await reviewProposal(it);
                 if (pick === 'accept') { const r = Vault.applyDiff(it.ops || [], { src: 'pc', note: `Accepted changes from ${it.deviceName || 'the PC'}` }); if (!r.ok) failure('Could not apply the changes: ' + r.error); }
                 else log('choice', `Rejected changes from ${it.deviceName || 'the PC'}`);
+                markHandled(it.id);
                 done.push(it.id);
             }
             if (done.length) { await request('inbox', { action: 'done', ids: done }); schedule(); }
@@ -395,7 +415,7 @@ const CloudSyncAuto = (() => {
         log('upload', 'This device is saving again. The old cloud copy is in Backups.');
     }
     // Another device saved while this one was open: ask, don't go quiet.
-    let asking = false;
+    let asking = false, startFails = 0, nextStart = 0;
     async function otherDevice() {
         if (asking) return;
         asking = true;
@@ -452,13 +472,17 @@ const CloudSyncAuto = (() => {
                 // copy, so just take the new revision.
                 acknowledge(result);
             } else acknowledge(result);
-            ready = true;
+            ready = true; startFails = 0; nextStart = 0;
             if ((dirty() || (result.data && !result.encrypted)) && enabled()) schedule();
             else status(result.encrypted ? 'Cloud save is encrypted and up to date.' : 'Ready to save to encrypted cloud storage.');
             window.dispatchEvent(new Event('cloud-sync-ready'));
         } catch (error) {
             failure(error.message + ' Working from this device; reconnect to retry.');
             accountId = null;
+            // Nov 26 2026 (Craft): each failed start waits longer before the next try (30 s, 1 min, 2, 4, 8, then
+            // every 10 min), so a problem that will not go away cannot call the cloud twice a minute all day.
+            startFails++;
+            nextStart = Date.now() + Math.min(600000, 30000 * 2 ** (startFails - 1));
         }
     }
     // Nov 11 2026 (Craft): Steam Deck companion. Only runs once a Deck is linked (Vault.deckLinked),
@@ -497,11 +521,11 @@ const CloudSyncAuto = (() => {
         Toast.show(`Cloud loaded: ${lv(n.cloud)}. This device had ${lv(n.device)} and it is saved in Backups.`, n.device.xp > n.cloud.xp ? 'negative' : 'neutral', { ms: 20000, action: { label: 'Use device copy', onClick: useDevice } });
     }, 1500));
     window.addEventListener('vault-saved', schedule);
-    window.addEventListener('online', () => ready ? schedule() : start(netlifyIdentity.currentUser()));
+    window.addEventListener('online', () => { nextStart = 0; return ready ? schedule() : start(netlifyIdentity.currentUser()); });
     // Recover pending uploads after page navigation and transient connection errors.
     setInterval(() => {
         indicator();
-        if (!ready) start(netlifyIdentity.currentUser());
+        if (!ready) { if (Date.now() >= nextStart - 1000) start(netlifyIdentity.currentUser()); }
         else if (enabled() && dirty() && !inactive) pushNow();
     }, 30000);
     // Coming back to the app (Oct 27 2026): a phone keeps the app "open" in
@@ -515,12 +539,15 @@ const CloudSyncAuto = (() => {
         try {
             const result = await request('load-state');
             // Oct 31 2026 (Craft): another device took over: stop saving here.
-            if (result.device && result.device !== deviceId()) { running = false; otherDevice(); return 'inactive'; }
+            // Nov 26 2026 (Craft): not for a device that is not the main one. The main device saving is normal
+            // there; it just loads the newer copy below (it used to ask "which copy?" and then fail to save).
+            if (!viewOnly && result.device && result.device !== deviceId()) { running = false; otherDevice(); return 'inactive'; }
             if (!result.data || result.revision === revision) return 'same';
             if (dirty()) return 'skip';
             const imported = Vault.importFullState(result.data, { fromCloud: true, backup: false });
             if (!imported.ok) throw new Error(imported.error);
             acknowledge(result);
+            if (viewOnly) setBase(result.data);
             return 'updated';
         } finally { running = false; }
     }

@@ -30,6 +30,11 @@ const WHATS_NEW = [
         // Nov 24 2026 (Craft): one back rule (BBNav in app.js).
         { icon: '⬅️', title: 'Back goes back one page', text: 'After you save or cancel a form, back no longer opens the form again. The phone\'s back key and the ← button now agree.' },
         { icon: '🗑️', title: 'Delete a backup', text: 'Each backup, the safety copy and each cloud backup has a Delete button. It asks first.', href: 'features/settings/settings.html' },
+      ],
+      // Nov 26 2026 (Craft): two cloud fixes before more people join (cloud-sync.js).
+      fixed: [
+        { icon: '☁️', title: 'A second device stays quiet', text: 'A browser beside your phone loads your save once. It no longer asks the cloud again every 30 seconds.' },
+        { icon: '🤖', title: 'Changes land once', text: 'A change from Claude, voice or another device can no longer be applied twice on a weak signal.' },
       ] },
     { id: 'w3', version: '1.0.5', date: 'Nov 2026',
       new: [
