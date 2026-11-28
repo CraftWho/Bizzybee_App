@@ -35,6 +35,7 @@ const WHATS_NEW = [
         // Nov 27 2026 (Craft): the progress floor (save-state.mjs, cloud-sync.js).
         { icon: '🛡️', title: 'Your level is protected', text: 'An older copy can no longer replace a save with more progress by mistake. BizzyBee shows both levels and asks first.', href: 'features/settings/settings.html' },
         // Nov 28 2026 (Craft): raids come a little more often (raidChance in db.js).
+        { icon: '🔴', title: 'Red dots that matter', text: 'Tickets no longer light the menu dot. It now lights for a skill reward, a tutorial to try, the daily bonus, a bee that needs help, a raid, an egg ready to hatch or an update.' },   // Nov 28 2026 (Craft)
         { icon: '🏪', title: 'The Honey Store is back', text: 'The store shows tiles again. Tap one to buy, sell or send it as a gift. Tap a material at the top to sell it.', href: 'features/honey-store/honey-store.html' },   // Nov 28 2026 (Craft)
         { icon: '⚔️', title: 'Raids come a little more often', text: 'The hive is attacked a bit more often. It is still random, and a good streak still lowers the risk.', href: 'features/hive-mind/hive-mind.html' },
         // Nov 27 2026 (Craft): the "Which save do you want?" screen was deleted (cloud-sync.js).

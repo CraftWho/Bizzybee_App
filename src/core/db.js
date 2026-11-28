@@ -7737,6 +7737,7 @@ Object.assign(DatabaseManager.prototype, {
             this._addMaterial('pollen', 1);
             this._noteModels(['hive:raider']);
             this._lifeEvent('raid-won', `${enemy.icon} ${enemy.label} repelled! Defense ${def} vs ${atk}. +1 🌼 Pollen.`);
+            this._noteRaid(true);
             return;
         }
         const pool = this._lifeBees().filter(b => !b.life.faintedAt && !b.life.hatchOn && !beeTitlePower(b, 'bold'));
@@ -7755,6 +7756,24 @@ Object.assign(DatabaseManager.prototype, {
         this._lifeBees().forEach(b => { b.life.happiness = clampVital(b.life.happiness - sad); });
         this._noteModels(['hive:raider']);
         this._lifeEvent('raid-lost', `${enemy.icon} ${enemy.label} broke in (defense ${def} vs ${atk}). ${hurt.map(b => `${b.name}${b.life.faintedAt ? ' fainted' : ' was hurt'}`).join(', ') || 'Everyone is shaken'}.`);
+        this._noteRaid(false);
+    },
+    // Nov 28 2026 (Craft): the last raid is kept by itself, because the hive news only holds 30 lines and a raid
+    // was pushed out within minutes. It drives the menu's red dot until you open Hive Mind (markRaidSeen).
+    _noteRaid(won) {
+        const ev = (this.state.hive.lifeEvents || [])[0] || {};
+        this.state.hive.lastRaid = { at: ev.at || new Date().toISOString(), won: !!won, text: ev.text || '' };
+    },
+    raidUnseen() {
+        const h = this.state && this.state.hive, r = h && h.lastRaid;
+        return r && r.at && r.at > (h.raidSeenAt || '') ? r : null;
+    },
+    markRaidSeen() {
+        const r = this.raidUnseen();
+        if (!r) return null;
+        this.state.hive.raidSeenAt = r.at;
+        this.save();
+        return r;
     },
 
     // Finishing a task or daily feeds the hive.

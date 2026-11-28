@@ -299,3 +299,31 @@ test('raid chance: 16% with no streak, never under 8% on a good streak, never ov
     assert.equal(pct(-3), 25);
     assert.equal(pct(-14), 45);
 });
+
+// Nov 28 2026 (Craft): the last raid is remembered by itself (the hive news drops it within minutes), and it
+// counts as "not seen" until Hive Mind is opened.
+test('raid: the last raid is kept and is unseen until marked seen', async () => {
+    const h = harness({ hive: { bees: [bee('a', { class: 'collector' })], tickets: 0 } });
+    await h.vault.init();
+    assert.equal(h.vault.raidUnseen(), null);
+    h.vault._raid(today);
+    const r = h.vault.raidUnseen();
+    assert.ok(r && typeof r.won === 'boolean' && r.text.length > 5);
+    assert.equal(h.vault.markRaidSeen().at, r.at);
+    assert.equal(h.vault.raidUnseen(), null);
+    assert.equal(h.vault.markRaidSeen(), null);
+});
+
+// Nov 28 2026 (Craft): tickets no longer light the menu's red dot; the seven new reasons do.
+test('menu red dot: tickets do not light it, the new reasons do', () => {
+    const src = readFileSync(new URL('../src/core/ui/hive-mind/hive-mind.js', import.meta.url), 'utf8');
+    const body = src.match(/hasDot\(s\) \{ return (.*?); \},/)[1];
+    const hasDot = new Function('s', `return ${body};`);
+    const none = { levelUp: false, rankUp: 0, tickets: 0, fainted: 0, mail: 0, timeTodo: 0, skills: 0, guide: 0, bonus: 0, needs: 0, raid: null, eggs: 0, update: 0 };
+    assert.equal(hasDot(none), false);
+    assert.equal(hasDot({ ...none, tickets: 9 }), false);
+    for (const k of ['skills', 'guide', 'bonus', 'needs', 'eggs', 'update', 'fainted', 'mail', 'timeTodo', 'rankUp']) assert.equal(hasDot({ ...none, [k]: 1 }), true, k);
+    assert.equal(hasDot({ ...none, raid: { at: 'x', won: false } }), true);
+    assert.equal(hasDot({ ...none, levelUp: true }), true);
+    assert.ok(!/gacha\.html', tickets: true/.test(src));
+});

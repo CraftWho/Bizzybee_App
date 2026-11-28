@@ -7,11 +7,11 @@ console.log("/// WAGGLE ONLINE ///");
 // (Chat with Eve) sits at the bottom. The page links live here.
 const WAGGLE_MENU = [
     ['Your hive', [
-        { icon: '🏰', label: 'Hive Mind', path: 'src/features/hive-mind/hive-mind.html', fainted: true },
-        { icon: '🌼', label: 'Pollination Chamber', path: 'src/features/gacha/gacha.html', tickets: true },
+        { icon: '🏰', label: 'Hive Mind', path: 'src/features/hive-mind/hive-mind.html', fainted: true, hive: true },
+        { icon: '🌼', label: 'Pollination Chamber', path: 'src/features/gacha/gacha.html' },   // Nov 28 2026 (Craft): no red dot for tickets any more
         { icon: '🐝', label: 'Hive Bees', path: 'src/features/hive-bees/hive-bees.html' },
         { icon: '🎒', label: 'Inventory', path: 'src/features/inventory/inventory.html' },
-        { icon: '🥚', label: 'Egg Incubator', path: 'src/plugins/incubator/incubator.html', plugin: 'incubator' },
+        { icon: '🥚', label: 'Egg Incubator', path: 'src/plugins/incubator/incubator.html', plugin: 'incubator', eggs: true },
         { icon: '⚔️', label: 'Hive Defense', path: 'src/plugins/hive-defense/hive-defense.html', plugin: 'hive-defense' },   // Nov 6 2026 (Craft)
         { icon: '📘', label: 'KeeperDex', path: 'src/features/keeperdex/keeperdex.html' },
         { icon: '🤝', label: "Friends' hives", path: 'src/features/friends/friends.html' }
@@ -20,7 +20,7 @@ const WAGGLE_MENU = [
         { icon: '📊', label: 'Dashboard', path: 'src/features/dashboard/dashboard.html' },
         { icon: '🗺️', label: 'Map', path: 'src/features/map/map.html' },
         { icon: '🕘', label: 'History & Archive', path: 'src/features/history/history.html' },   // Oct 31 2026 (Craft, from 1.0.6)
-        { icon: '🌳', label: 'Skills', path: 'src/features/skills/skills.html' },
+        { icon: '🌳', label: 'Skills', path: 'src/features/skills/skills.html', skills: true },
         { icon: '🏅', label: 'Ranks & Titles', path: 'src/features/titles/titles.html' },   // Oct 31 2026 (Craft); renamed Nov 1
         { icon: '👤', label: 'Profile', path: 'src/features/profile/profile.html' }
     ]],
@@ -35,12 +35,12 @@ const WAGGLE_MENU = [
     ['Account', [
         { icon: '📬', label: 'Mailbox', path: 'src/features/mailbox/mailbox.html', mail: true },
         { icon: '🎨', label: 'Themes', path: 'src/features/themes/themes.html' },
-        { icon: '📘', label: 'Guide (Eve)', path: 'src/features/guide/guide.html' },
+        { icon: '📘', label: 'Guide (Eve)', path: 'src/features/guide/guide.html', guide: true },
         { icon: '🛟', label: 'Contact support', path: 'src/features/support/support.html' },   // Nov 1 2026 (Craft)
         { icon: '🔔', label: 'Notifications', path: 'src/features/notifications/notifications.html' },
         { icon: '🔄', label: 'Phone Sync', path: 'src/features/sync/sync.html' },
         { icon: '🔐', label: 'Account Info', path: 'src/features/account-info/account-info.html' },
-        { icon: '⚙️', label: 'Settings', path: 'src/features/settings/settings.html' }
+        { icon: '⚙️', label: 'Settings', path: 'src/features/settings/settings.html', update: true }
     ]]
 ];
 
@@ -183,7 +183,10 @@ const Waggle = {
         window.addEventListener('mail-changed', () => this.updateDot());
     },
 
-    // Red dot: a level-up or tickets are waiting.
+    // Red dot: something waits for you.
+    // Nov 28 2026 (Craft): tickets (Pollination Chamber) no longer light it. New: a skill reward or level up,
+    // a tutorial to try, the daily bonus, a bee that needs help, a raid you have not seen, an egg ready to
+    // hatch, an update ready.
     status() {
         const v = typeof Vault !== 'undefined' && Vault.state ? Vault : null;
         let bar = null, tickets = 0;
@@ -197,13 +200,24 @@ const Waggle = {
         try { timeTodo = v && v.getTimePending ? v.getTimePending().length : 0; } catch { /* not ready */ }
         let rankUp = 0;   // Oct 31 2026 (Craft): unclaimed rank ups
         try { rankUp = v && v.getRank ? v.getRank().pending.length : 0; } catch { /* not ready */ }
-        return { levelUp: !!(bar && bar.maxed), level: bar ? bar.level : null, tickets, fainted, mail, rankUp, timeTodo };
+        const count = (fn) => { try { return v ? (Number(fn()) || 0) : 0; } catch { return 0; } };
+        const skills = count(() => v.getSkillMatrix().reduce((n, m) => n + (m.maxed ? 1 : 0) + v.skillPathWaiting(m.category, m), 0));
+        const guide = count(() => typeof ItemIntro !== 'undefined' ? ItemIntro.list().filter(t => t.ready && !t.done).length : 0);
+        const bonus = count(() => { const b = v.getDailyBonus(); return b && !b.claimed ? 1 : 0; });
+        const needs = count(() => typeof beeNeeds === 'function' ? v.getHiveBees().filter(b => b.life && !b.life.faintedAt && beeNeeds(b).length).length : 0);
+        let raid = null;
+        try { raid = v && v.raidUnseen ? v.raidUnseen() : null; } catch { /* not ready */ }
+        const eggs = count(() => v.readyEggs().length);
+        const update = count(() => typeof WebUpdate !== 'undefined' && WebUpdate.ready() ? 1 : 0);
+        return { levelUp: !!(bar && bar.maxed), level: bar ? bar.level : null, tickets, fainted, mail, rankUp, timeTodo, skills, guide, bonus, needs, raid, eggs, update };
     },
 
+    // What lights the dot. Tickets are left out on purpose (Nov 28 2026, Craft).
+    hasDot(s) { return !!(s.levelUp || s.rankUp > 0 || s.fainted > 0 || s.mail > 0 || s.timeTodo > 0 || s.skills > 0 || s.guide > 0 || s.bonus > 0 || s.needs > 0 || s.raid || s.eggs > 0 || s.update > 0); },
     updateDot() {
         if (!this.button) return;
         const s = this.status();
-        this.button.querySelector('.wg-dot').hidden = !(s.levelUp || s.rankUp > 0 || s.tickets > 0 || s.fainted > 0 || s.mail > 0 || s.timeTodo > 0);
+        this.button.querySelector('.wg-dot').hidden = !this.hasDot(s);
     },
 
     renderMenu() {
@@ -224,6 +238,7 @@ const Waggle = {
         if (s.levelUp) html += `<a class="wg-alert" href="${root}/src/features/home/home.html">✦ Level up ready! Tap to claim</a>`;
         if (s.rankUp) html += `<a class="wg-alert" href="${root}/src/features/home/home.html">🎖️ Rank up ready! Tap to claim</a>`;
         if (s.timeTodo) html += `<a class="wg-alert" href="${root}/src/features/dashboard/dashboard.html#time">🔴 ${s.timeTodo} time${s.timeTodo === 1 ? '' : 's'} not filled in. Tap to add the minutes</a>`;   // Nov 7 2026 (Craft)
+        if (s.bonus) html += `<a class="wg-alert" href="${root}/src/features/home/home.html">🎁 Daily bonus ready! Tap to claim</a>`;   // Nov 28 2026 (Craft)
         if (pageActs.length) html += `<div class="wg-sec">This page</div>` + pageActs.map(({ a, i }) => row(a.icon, a.label, '', `data-action="${i}"`, false)).join('');
         WAGGLE_MENU.forEach(([sec, items]) => {
             const shown = items.filter(it => !it.plugin || pluginOn(it.plugin));
@@ -231,8 +246,13 @@ const Waggle = {
             html += `<div class="wg-sec">${sec}</div>` + shown.map(it => {
                 const file = it.path.split('#')[0].split('/').pop();
                 const on = !it.key && here.endsWith(file);
-                const extra = it.tickets && s.tickets > 0 ? `${s.tickets} ticket${s.tickets === 1 ? '' : 's'} ready`
-                    : it.fainted && s.fainted > 0 ? `${s.fainted} bee${s.fainted === 1 ? ' has' : 's have'} fainted`
+                const extra = it.fainted && s.fainted > 0 ? `${s.fainted} bee${s.fainted === 1 ? ' has' : 's have'} fainted`
+                    : it.hive && s.raid ? (s.raid.won ? 'A raid was beaten' : 'The hive was raided')
+                    : it.hive && s.needs > 0 ? `${s.needs} bee${s.needs === 1 ? ' needs' : 's need'} help`
+                    : it.eggs && s.eggs > 0 ? `${s.eggs} egg${s.eggs === 1 ? '' : 's'} ready to hatch`
+                    : it.skills && s.skills > 0 ? `${s.skills} reward${s.skills === 1 ? '' : 's'} waiting`
+                    : it.guide && s.guide > 0 ? `${s.guide} tutorial${s.guide === 1 ? '' : 's'} to try`
+                    : it.update && s.update > 0 ? 'Update ready'
                     : it.mail && s.mail > 0 ? `${s.mail} new letter${s.mail === 1 ? '' : 's'}` : '';
                 return row(it.icon, it.label, extra, `href="${root}/${it.path}"${it.key ? ` data-key="${it.key}"` : ''}`, on);
             }).join('');

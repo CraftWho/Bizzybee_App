@@ -391,6 +391,10 @@ function renderInterior() {
 document.addEventListener('DOMContentLoaded', async () => {
     await Vault.init();
 
+    // Nov 28 2026 (Craft): a raid you have not seen yet is shown once here; that also clears its red dot.
+    const raid = Vault.markRaidSeen ? Vault.markRaidSeen() : null;
+    if (raid && typeof Toast !== 'undefined') setTimeout(() => Toast.show(raid.text || (raid.won ? 'A raid was beaten.' : 'The hive was raided.'), raid.won ? 'positive' : 'negative'), 900);
+
     document.body.classList.add('hive-mind-outside');
     renderExterior();
     window.addEventListener('resize', hiveMindFitHive);
