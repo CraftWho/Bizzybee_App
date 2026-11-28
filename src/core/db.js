@@ -7808,7 +7808,7 @@ Object.assign(DatabaseManager.prototype, {
         } else if (how === 'coins') {
             if (!this.spendCoins(LIFE.coinReviveCost)) return { ok: false, error: `Reviving with coins costs ${LIFE.coinReviveCost} Honey coins.` };
         } else if (how === 'tonic') {
-            if (!(items['wake-tonic'] > 0)) return { ok: false, error: 'You have no Wake-up Tonic. Buy one in the Honey Mart.' };
+            if (!(items['wake-tonic'] > 0)) return { ok: false, error: 'You have no Wake-up Tonic. Buy one in the Honey Store.' };
             items['wake-tonic'] -= 1;
         } else {
             const have = mats['honey-drop'] || 0;
