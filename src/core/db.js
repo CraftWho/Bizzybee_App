@@ -2014,8 +2014,10 @@ function beeMood(bee, streak = 0) {
     return { label: 'Despairing', face: '😫', score };
 }
 
-// Raid chance per day: ~12% normally, higher on a bad streak (max 45%).
-function raidChance(streak) { return Math.max(0.03, Math.min(0.45, 0.12 - streak * 0.03)); }
+// Raid chance per day: higher on a bad streak (max 45%), lower on a good one.
+// Nov 28 2026 (Craft): a little more often. He had never seen a raid: 16% with no streak (was 12%) and never
+// under 8% (was 3%, about one raid a month on a good streak; now about one every 12 days). Still random.
+function raidChance(streak) { return Math.max(0.08, Math.min(0.45, 0.16 - streak * 0.03)); }
 
 
 // Oct 31 2026 (Craft): is this the PC LOCAL test copy? (see DatabaseManager)

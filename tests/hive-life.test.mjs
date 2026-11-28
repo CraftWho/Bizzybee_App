@@ -287,3 +287,15 @@ test('held items: Rare and up hold them, use-up items fire when needed, gear cou
     assert.equal(v.takeBeeItem('leg', 1), true);
     assert.equal(v.state.inventory.items['wax-shield'], 2);
 });
+
+// Nov 28 2026 (Craft): raids come a little more often, still random, and a streak still moves the chance.
+test('raid chance: 16% with no streak, never under 8% on a good streak, never over 45% on a bad one', async () => {
+    const h = harness({});
+    const pct = (streak) => Math.round(h.g(`raidChance(${streak})`) * 100);
+    assert.equal(pct(0), 16);
+    assert.equal(pct(1), 13);
+    assert.equal(pct(3), 8);
+    assert.equal(pct(14), 8);
+    assert.equal(pct(-3), 25);
+    assert.equal(pct(-14), 45);
+});
