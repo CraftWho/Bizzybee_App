@@ -185,7 +185,7 @@ const Waggle = {
 
     // Red dot: something waits for you.
     // Nov 28 2026 (Craft): tickets (Pollination Chamber) no longer light it. New: a skill reward or level up,
-    // a tutorial to try, the daily bonus, a bee that needs help, a raid you have not seen, an egg ready to
+    // a Guide achievement to claim, the daily bonus, a bee that needs help, a raid you have not seen, an egg ready to
     // hatch, an update ready.
     status() {
         const v = typeof Vault !== 'undefined' && Vault.state ? Vault : null;
@@ -202,7 +202,12 @@ const Waggle = {
         try { rankUp = v && v.getRank ? v.getRank().pending.length : 0; } catch { /* not ready */ }
         const count = (fn) => { try { return v ? (Number(fn()) || 0) : 0; } catch { return 0; } };
         const skills = count(() => v.getSkillMatrix().reduce((n, m) => n + (m.maxed ? 1 : 0) + v.skillPathWaiting(m.category, m), 0));
-        const guide = count(() => typeof ItemIntro !== 'undefined' ? ItemIntro.list().filter(t => t.ready && !t.done).length : 0);
+        // Guide: an achievement is finished and waits for its Claim (Nov 28 2026, Craft).
+        const guide = count(() => {
+            if (typeof Hints === 'undefined' || !v.guideAchievementsWaiting) return 0;
+            const tl = typeof ItemIntro !== 'undefined' ? ItemIntro.list() : [];
+            return v.guideAchievementsWaiting(Hints.GUIDE, { done: tl.filter(t => t.done).length, total: tl.length });
+        });
         const bonus = count(() => { const b = v.getDailyBonus(); return b && !b.claimed ? 1 : 0; });
         const needs = count(() => typeof beeNeeds === 'function' ? v.getHiveBees().filter(b => b.life && !b.life.faintedAt && beeNeeds(b).length).length : 0);
         let raid = null;
@@ -251,7 +256,7 @@ const Waggle = {
                     : it.hive && s.needs > 0 ? `${s.needs} bee${s.needs === 1 ? ' needs' : 's need'} help`
                     : it.eggs && s.eggs > 0 ? `${s.eggs} egg${s.eggs === 1 ? '' : 's'} ready to hatch`
                     : it.skills && s.skills > 0 ? `${s.skills} reward${s.skills === 1 ? '' : 's'} waiting`
-                    : it.guide && s.guide > 0 ? `${s.guide} tutorial${s.guide === 1 ? '' : 's'} to try`
+                    : it.guide && s.guide > 0 ? `${s.guide} reward${s.guide === 1 ? '' : 's'} to claim`
                     : it.update && s.update > 0 ? 'Update ready'
                     : it.mail && s.mail > 0 ? `${s.mail} new letter${s.mail === 1 ? '' : 's'}` : '';
                 return row(it.icon, it.label, extra, `href="${root}/${it.path}"${it.key ? ` data-key="${it.key}"` : ''}`, on);

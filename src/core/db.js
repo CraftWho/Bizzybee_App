@@ -8540,6 +8540,9 @@ const SPECIAL_TITLES = [
         have: (S) => (S.quests || []).filter(q => q.dateCompleted || ((q.tasks || []).length && q.tasks.every(t => t.completed))).length },
     { id: 'swarm-lord', icon: '🐝', name: 'Swarm Lord', how: 'Have 25 bees', need: 25, perk: { kind: 'royal-nectar', qty: 1, icon: '✨', sunday: true },
         have: (S) => ((S.hive && S.hive.bees) || []).filter(b => b.rarity !== 'Royal').length },
+    // Nov 28 2026 (Craft): earned by claiming the "read every Guide entry" achievement.
+    { id: 'scholar', icon: '🎓', name: 'Scholar', how: 'Read the whole Guide', need: 1,
+        have: (S) => (S.hints && S.hints.achievements && S.hints.achievements['read-all']) ? 1 : 0 },
     { id: 'centurion', icon: '💯', name: 'Centurion', how: 'Finish 100 tasks', need: 100, perk: { kind: 'coins', qty: 10, icon: '🪙' },
         have: (S) => (S.dailyTasks || []).reduce((n, t) => n + (t.completedDates || []).length, 0) + (S.todos || []).filter(t => t.completed).length
             + (S.quests || []).reduce((n, q) => n + (q.tasks || []).filter(t => t.completed).length, 0) }
@@ -8573,6 +8576,91 @@ Object.assign(DatabaseManager.prototype, {
         this.state.titleWorn = id;
         this.save();
         return t;
+    }
+});
+
+// ============================================================================
+// GUIDE ACHIEVEMENTS (Nov 28 2026, Craft: "achievements for the guide and completing them...
+// add achievements and rewards for it"; the Scholar title has his OK).
+// - An entry counts as read once it has been on screen in the Guide (the page marks it).
+// - Achievements: read 10 / 50 / 100 / every entry, read every entry of a topic, finish every
+//   tutorial. Each pays once, when you press Claim.
+// - Mystery: the later reading steps stay "???" until the step before is claimed.
+// - The Guide list lives in the page code (Hints.GUIDE), so it is handed in as [{ id, cat }].
+// state.hints.guideRead = [ids], state.hints.achievements = { id: 'YYYY-MM-DD' }.
+// ============================================================================
+const GUIDE_ACH_READ = [
+    { id: 'read-10', need: 10, icon: '📖', name: 'First pages', reward: { coins: 25 } },
+    { id: 'read-50', need: 50, icon: '📚', name: 'Bookworm', reward: { coins: 50, pollen: 1 } },
+    { id: 'read-100', need: 100, icon: '🕯️', name: 'Night reader', reward: { coins: 75, pollen: 2 } }
+];
+const GUIDE_ACH_MIN_TOPIC = 4;   // smaller topics have no achievement of their own
+function guideAchievements(guide, readIds, tuts, claimed) {
+    const list = (guide || []).filter(g => g && g.id);
+    const read = new Set(readIds || []);
+    const got = claimed || {};
+    const n = list.filter(g => read.has(g.id)).length;
+    const out = [];
+    const add = (a, have, need, secret) => out.push(secret && !got[a.id]
+        ? { id: a.id, secret: true }   // nothing about it leaves here
+        : { id: a.id, icon: a.icon, name: a.name, how: a.how, reward: a.reward, have: Math.min(have, need), need, done: need > 0 && have >= need, claimed: !!got[a.id] });
+    let prev = true;   // the step before is claimed
+    GUIDE_ACH_READ.filter(a => a.need < list.length).forEach(a => {
+        add({ ...a, how: `Read ${a.need} Guide entries.` }, n, a.need, !prev);
+        prev = !!got[a.id];
+    });
+    add({ id: 'read-all', icon: '🎓', name: 'Scholar', how: 'Read every Guide entry.', reward: { tickets: 1, title: 'Scholar' } }, n, list.length, !prev);
+    const cats = [];
+    list.forEach(g => { const c = g.cat || 'More'; if (!cats.includes(c)) cats.push(c); });
+    cats.forEach(c => {
+        const inCat = list.filter(g => (g.cat || 'More') === c);
+        if (inCat.length < GUIDE_ACH_MIN_TOPIC) return;
+        const reward = { coins: Math.min(60, 15 + inCat.length * 2) };
+        if (inCat.length >= 15) reward.pollen = 1;
+        add({ id: 'cat-' + c.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), icon: '🗂️', name: c, how: `Read every entry in "${c}".`, reward },
+            inCat.filter(g => read.has(g.id)).length, inCat.length, false);
+    });
+    const T = tuts || {};
+    if (T.total > 0) add({ id: 'tutorials-all', icon: '🧪', name: 'Hands on', how: 'Finish every tutorial.', reward: { tickets: 1 } }, T.done || 0, T.total, false);
+    return out;
+}
+Object.assign(DatabaseManager.prototype, {
+    guideRead() { const h = this.state && this.state.hints; return h && Array.isArray(h.guideRead) ? h.guideRead.slice() : []; },
+    // Marks entries as read. Returns how many were new.
+    markGuideRead(ids) {
+        if (!this.state) return 0;
+        const h = this.state.hints || (this.state.hints = {});
+        if (!Array.isArray(h.guideRead)) h.guideRead = [];
+        const fresh = [...new Set(ids || [])].filter(id => /^[a-z0-9-]{2,60}$/.test(String(id)) && !h.guideRead.includes(id));
+        if (!fresh.length) return 0;
+        h.guideRead.push(...fresh);
+        this.save();
+        return fresh.length;
+    },
+    guideAchievementList(guide, tuts) {
+        const h = (this.state && this.state.hints) || {};
+        return guideAchievements(guide, h.guideRead, tuts, h.achievements);
+    },
+    // How many are finished and not claimed yet (the menu's red dot).
+    guideAchievementsWaiting(guide, tuts) { return this.guideAchievementList(guide, tuts).filter(a => a.done && !a.claimed).length; },
+    claimGuideAchievement(id, guide, tuts) {
+        if (!this.state) return { ok: false, error: 'No save.' };
+        const a = this.guideAchievementList(guide, tuts).find(x => x.id === id);
+        if (!a || a.secret) return { ok: false, error: 'Unknown achievement.' };
+        if (a.claimed) return { ok: false, already: true };
+        if (!a.done) return { ok: false, error: 'Not finished yet.' };
+        const h = this.state.hints || (this.state.hints = {});
+        h.achievements = h.achievements || {};
+        h.achievements[id] = todayISO();
+        const r = a.reward || {};
+        if (r.coins) { const q = this._ensureQueen(); if (q) q.bonus = (q.bonus || 0) + r.coins; }
+        if (r.pollen) this._addMaterial('pollen', r.pollen);
+        if (r.tickets) {
+            if (!this.state.hive) this.state.hive = { bees: [], levelUpBeesAwarded: 0, tickets: 0, ticketsAwarded: 0 };
+            this.state.hive.tickets = (this.state.hive.tickets || 0) + r.tickets;
+        }
+        this.save();
+        return { ok: true, reward: r, name: a.name };
     }
 });
 

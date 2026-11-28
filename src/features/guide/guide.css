@@ -29,3 +29,12 @@
 .gdv .gd-tut.done .gd-prize { color: #7fe08a !important; }
 .gdv .gd-locked { color: #8a7d5f; font: 700 .72rem var(--font-main, monospace); white-space: nowrap; }
 .gdv .gd-go { border-color: var(--bb-accent, #ffcc00); }
+
+/* Achievements (Nov 28 2026, Craft) */
+.gdv .gd-bar { display: block; height: 8px; margin: 6px 0 3px; background: #0b0803; border: 1px solid #3a2a0a; }
+.gdv .gd-bar i { display: block; height: 100%; background: var(--bb-accent, #ffcc00); transition: width .5s; }
+.gdv .gd-ach.done .gd-bar { border-color: var(--bb-accent, #ffcc00); }
+/* Not reached yet: black with only an outline, and nothing about it. */
+.gdv .gd-ach.secret { margin: 6px 0; padding: 10px; background: #000; border: 1px solid var(--bb-accent, #ffcc00) !important; }
+.gdv .gd-ach.secret .gd-ic { height: 30px; border: 1px solid var(--bb-accent, #ffcc00); background: #000; }
+.gdv .gd-ach.secret b, .gdv .gd-ach.secret small { color: var(--bb-accent, #ffcc00); }
