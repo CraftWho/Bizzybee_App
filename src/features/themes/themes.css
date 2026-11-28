@@ -16,3 +16,16 @@
 .thv .th-preview { display: grid; gap: 10px; }
 .thv .th-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .thv .th-foot { margin: 14px 4px 0; color: var(--bb-muted); font-size: .78rem; }
+
+/* Nov 28 2026 (Craft): one look (BizzyBee Black), one switch for the holiday looks, a row per holiday. */
+.thv .th-grid { grid-template-columns: minmax(0, 1fr); }
+.thv .th-card { grid-template-columns: 76px minmax(0, 1fr) auto; align-items: center; cursor: default; }
+.thv .th-card.th-switch { grid-template-columns: minmax(0, 1fr) auto; }
+.thv .th-card.th-base { border-color: var(--bb-accent); }
+.thv .th-on.on { display: inline; }
+.thv .th-now { color: var(--bb-accent) !important; font-family: var(--font-main, monospace); }
+.thv .th-toggle { position: relative; width: 52px; height: 30px; padding: 0; border-radius: 999px; border: 1px solid var(--bb-accent); background: var(--bb-surface-2); cursor: pointer; box-shadow: none; clip-path: none; }
+.thv .th-toggle i { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--bb-muted); transition: left .2s, background .2s; }
+.thv .th-toggle[aria-checked="true"] { background: var(--bb-accent); }
+.thv .th-toggle[aria-checked="true"] i { left: 25px; background: var(--bb-accent-ink); }
+.thv .th-hol .bb-btn { cursor: pointer; }

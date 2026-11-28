@@ -49,3 +49,23 @@
 @keyframes bbSpiderLegs { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
 @keyframes bbSpider { from { height: 40px; } to { height: 110px; } }
 @media (prefers-reduced-motion: reduce) { .bb-bats, .bb-spider { display: none; } .bb-web { opacity: .4; } }
+
+/* ---------- 🦃 Thanksgiving (Nov 28 2026, Craft): the 4th Thursday of November ---------- */
+:root[data-skin="thanksgiving"] {
+    --bb-accent: #e8912a;  --bb-accent-rgb: 232, 145, 42;
+    --bb-accent-hi: #f5b05a;  --bb-accent-lo: #c97314;  --bb-accent-ink: #1c0d02;
+    --bb-accent-deep: #6e3a08;  --bb-accent-pale: #fbe3c2;
+    --bb-t-hi: #f5b05a;  --bb-t-mid: #e8912a;  --bb-t-lo: #b8640e;
+    --bb-alt: #b3261e;  --bb-alt-rgb: 179, 38, 30;  --bb-alt-soft: #e58a7f;
+    --bb-bg: #0d0704;  --bb-surface: #1a0f08;  --bb-surface-2: #26160b;  --bb-plate: #150c06;
+    --bb-ink: #f5ead6;  --bb-muted: #c2a888;
+    --shell-honey-hi: #fbe3c2;
+    --shell-amber: #c97314;
+}
+[data-skin="thanksgiving"] body { background-color: var(--bb-bg); }
+[data-skin="thanksgiving"] .app-dock { background: linear-gradient(180deg, #26160b, #0d0704); }
+/* Leaves (themes.js adds them; never in the way of taps). */
+.bb-leaves { position: fixed; inset: 0; z-index: 950; pointer-events: none; overflow: hidden; }
+.bb-leaf { position: absolute; top: -34px; left: var(--x, 50%); font-size: 20px; animation: bbLeafFall var(--t, 10s) linear forwards; }
+@keyframes bbLeafFall { to { transform: translate(var(--dx, 0), 108vh) rotate(var(--rot, 180deg)); } }
+@media (prefers-reduced-motion: reduce) { .bb-leaves { display: none; } }

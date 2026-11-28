@@ -29,7 +29,8 @@
     const after = ['app.js', 'ui/themes/themes.js', 'services/social/social.js', 'ui/skill-merge/skill-merge.js', 'ui/hive-mind/nano-bee.js', 'ui/hive-mind/hive-mind.js', 'ui/toast/toast.js', 'ui/llm-engine/llm-engine.js', 'ui/thumb-pad/thumb-pad.js'];
     const extra = (me.dataset.with || '').split(/\s+/).filter(Boolean);
     // Themes (Oct 28 2026): set the theme before anything paints, so there's
-    // no flash. 'auto' = BizzyBee, and Halloween on Oct 31 (your local day).
+    // no flash. 'auto' = BizzyBee Black, plus the holiday looks on their day (your local day):
+    // Halloween on Oct 31, Thanksgiving on the 4th Thursday of November (Nov 28 2026, Craft).
     if (me.dataset.load === 'styles') {
         let pick = 'auto';
         try { pick = localStorage.getItem('bizzybee_theme') || 'auto'; } catch (e) { /* storage off */ }
@@ -37,7 +38,8 @@
         let devDay = null;
         try { devDay = localStorage.getItem('bizzybee_dev_day'); } catch (e) { /* storage off */ }
         const d = devDay ? new Date(devDay + 'T12:00:00') : new Date();
-        const auto = (d.getMonth() === 9 && d.getDate() === 31) ? 'halloween' : 'bee';
+        const auto = (d.getMonth() === 9 && d.getDate() === 31) ? 'halloween'
+            : (d.getMonth() === 10 && d.getDay() === 4 && d.getDate() >= 22 && d.getDate() <= 28) ? 'thanksgiving' : 'bee';
         const skin = pick === 'auto' ? auto : pick;
         if (skin && skin !== 'bee') document.documentElement.dataset.skin = skin;
     }

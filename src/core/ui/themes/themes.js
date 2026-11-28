@@ -1,23 +1,43 @@
-// Themes (Oct 28 2026). Pick a theme in Settings › Themes. 'auto' is
-// BizzyBee, and Halloween on Oct 31. boot.js sets the theme before the page
-// paints; this file handles picking, the icons and the Halloween bats.
+// Themes (Oct 28 2026). Pick a theme in Settings › Themes. boot.js sets the theme before the
+// page paints; this file handles picking, the icons and the holiday touches (bats, leaves).
+// Nov 28 2026 (Craft: "The Auto looks outdated, and says halloween. We forgot to make one for
+// Thanksgiving. the 2 current themes are literally the same"): the look is BizzyBee Black, and
+// "Holiday looks" is a switch. Saved as before: 'auto' = holiday looks on, 'bee' = off.
+// Holidays: Halloween (Oct 31) and Thanksgiving (4th Thursday of November), by your local day.
 //   Themes.list() · Themes.pick() · Themes.current() · Themes.set(id)
 const Themes = (() => {
     const KEY = 'bizzybee_theme', DAY_KEY = 'bizzybee_dev_day';
     const THEMES = [
-        { id: 'auto', icon: '✨', label: 'Auto', note: 'BizzyBee, and Halloween on Oct 31', colors: ['#ffcc00', '#ff7a1a', '#8fe33a'], bg: ['#1a140b', '#160b1f'] },
-        { id: 'bee', icon: '🐝', label: 'BizzyBee', note: 'Black, gold and red', colors: ['#ffcc00', '#dc143c', '#f1ede2'], bg: ['#1a140b', '#050402'] },
+        { id: 'auto', icon: '✨', label: 'Holiday looks on', note: 'BizzyBee Black, and the holiday looks on their day', colors: ['#ffcc00', '#ff7a1a', '#8fe33a'], bg: ['#1a140b', '#160b1f'] },
+        { id: 'bee', icon: '🐝', label: 'BizzyBee Black', note: 'Black, gold and red', colors: ['#ffcc00', '#dc143c', '#f1ede2'], bg: ['#1a140b', '#050402'] },
         // Nov 1 2026 (Craft): Halloween can't be picked; it turns on by itself on Oct 31 (Auto).
-        { id: 'halloween', icon: '🎃', label: 'Halloween', note: 'Pumpkin, slime, cobwebs and bats', colors: ['#ff7a1a', '#8fe33a', '#f3ead8'], bg: ['#22102e', '#0a0510'], seasonal: true },
+        { id: 'halloween', icon: '🎃', label: 'Halloween', note: 'Pumpkin, slime, cobwebs and bats', colors: ['#ff7a1a', '#8fe33a', '#f3ead8'], bg: ['#22102e', '#0a0510'], seasonal: true, when: 'Oct 31' },
+        // Nov 28 2026 (Craft): Thanksgiving, by itself on the 4th Thursday of November.
+        { id: 'thanksgiving', icon: '🦃', label: 'Thanksgiving', note: 'Harvest orange and cranberry, with falling leaves', colors: ['#e8912a', '#9b2d20', '#f5ead6'], bg: ['#26160b', '#0d0704'], seasonal: true, when: '4th Thursday of November' },
     ];
     const get = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
     const put = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* storage off */ } };
     const today = () => { const d = get(DAY_KEY); return d ? new Date(d + 'T12:00:00') : new Date(); };
-    const seasonal = () => { const d = today(); return d.getMonth() === 9 && d.getDate() === 31 ? 'halloween' : 'bee'; };
+    // Which holiday a day is ('halloween', 'thanksgiving') or null.
+    const holidayOf = (d) => d.getMonth() === 9 && d.getDate() === 31 ? 'halloween'
+        : d.getMonth() === 10 && d.getDay() === 4 && d.getDate() >= 22 && d.getDate() <= 28 ? 'thanksgiving' : null;
+    const seasonal = () => holidayOf(today()) || 'bee';
+    // The next holiday look from today: { id, icon, label, date }.
+    function nextHoliday() {
+        const d = today();
+        for (let i = 0; i < 400; i++) {
+            const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + i, 12);
+            const id = holidayOf(x);
+            if (id) { const t = THEMES.find(k => k.id === id); return { id, icon: t.icon, label: t.label, date: x, today: i === 0 }; }
+        }
+        return null;
+    }
+    // A short look at a holiday theme from the Themes page. Never saved; gone on the next page.
+    let previewing = null;
     // A saved Halloween pick (from before Nov 1 2026) counts as Auto.
     const pickable = (id) => THEMES.some(t => t.id === id && !t.seasonal);
     const pick = () => { const p = get(KEY); return pickable(p) ? p : 'auto'; };
-    const current = () => (pick() === 'auto' ? seasonal() : pick());
+    const current = () => previewing || (pick() === 'auto' ? seasonal() : pick());
 
     // App icons: each theme can have its own set in src/assets/icons/<id>/.
     const ICON_SETS = { halloween: 'halloween/' };
@@ -31,6 +51,30 @@ const Themes = (() => {
             const file = (orig.match(/([^/]+\.png)$/) || [])[1] || 'favicon-48x48.png';   // favicon.ico -> png
             l.setAttribute('href', ICON_BASE + sub + file);
         });
+    }
+
+    // Thanksgiving leaves: a few drift down now and then, never in the way of taps.
+    let leafTimer = null;
+    function leaves(on) {
+        clearTimeout(leafTimer);
+        let box = document.querySelector('.bb-leaves');
+        if (!on) { if (box) box.remove(); return; }
+        if (!box) { box = document.createElement('div'); box.className = 'bb-leaves'; box.setAttribute('aria-hidden', 'true'); document.body.appendChild(box); }
+        const fall = () => {
+            if (document.visibilityState === 'visible' && box.childElementCount < 6) {
+                const l = document.createElement('span');
+                l.className = 'bb-leaf';
+                l.textContent = Math.random() < .5 ? '🍂' : '🍁';
+                l.style.setProperty('--x', `${Math.random() * 96}%`);
+                l.style.setProperty('--dx', `${Math.round(Math.random() * 90 - 45)}px`);
+                l.style.setProperty('--rot', `${Math.round(Math.random() * 500 - 250)}deg`);
+                l.style.setProperty('--t', `${8 + Math.random() * 6}s`);
+                l.addEventListener('animationend', () => l.remove());
+                box.appendChild(l);
+            }
+            leafTimer = setTimeout(fall, 2500 + Math.random() * 4000);
+        };
+        leafTimer = setTimeout(fall, 1200);
     }
 
     // Halloween bats: one or two fly across every so often.
@@ -109,6 +153,7 @@ const Themes = (() => {
         if (document.body) {
             const hw = skin === 'halloween';
             bats(hw); webs(hw); ghosts(hw, document.querySelector('.bb-bats'));
+            leaves(skin === 'thanksgiving');
         }
         window.dispatchEvent(new CustomEvent('theme-changed', { detail: { skin, pick: pick() } }));
         return skin;
@@ -117,6 +162,7 @@ const Themes = (() => {
     // Saves the pick on this device and in your save (so it follows you).
     function set(id) {
         if (!pickable(id)) return null;
+        previewing = null;
         put(KEY, id === 'auto' ? null : id);
         if (typeof Vault !== 'undefined' && Vault.state) { Vault.state.theme = id; Vault.save(); }
         return apply();
@@ -132,6 +178,10 @@ const Themes = (() => {
         return true;
     }
 
+    // Themes page: look at a holiday theme now (id), or stop looking (null).
+    function preview(id) { previewing = THEMES.some(t => t.id === id && t.seasonal) ? id : null; return apply(); }
+    const holidays = () => THEMES.filter(t => t.seasonal).map(t => ({ id: t.id, icon: t.icon, label: t.label, note: t.note, when: t.when, colors: t.colors, bg: t.bg }));
+
     // Dev mode: pretend it's a certain day (YYYY-MM-DD), or null for today.
     function devDay(iso) { put(DAY_KEY, iso || null); return apply(); }
 
@@ -146,5 +196,5 @@ const Themes = (() => {
     });
     window.addEventListener('vault-saved', () => fromSave());
 
-    return { list: () => THEMES.filter(t => !t.seasonal), pick, current, set, apply, devDay, seasonal };
+    return { list: () => THEMES.filter(t => !t.seasonal), pick, current, set, apply, devDay, seasonal, holidays, nextHoliday, preview, previewing: () => previewing, holidayOf };
 })();
