@@ -359,54 +359,29 @@ const CloudSyncAuto = (() => {
     window.addEventListener('cloud-sync-ready', () => syncInbox());
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(syncInbox, 1500); });
 
-    // ---- Review screen (Nov 20 2026, Craft; approved plan) ----
-    // When the cloud copy came from another device, show both copies side by side: level, XP, coins, when, and
-    // which device. You pick one; the other is kept as a save point. Same-progress copies don't ask.
+    // ---- Which copy wins (Nov 27 2026, Craft) ----
+    // The "Which save do you want?" screen is gone (he asked for it to be deleted). When the cloud copy came from
+    // another device, the copy with the MOST PROGRESS wins by itself: XP first, then level. Nothing is lost:
+    // the cloud copy goes to Cloud backups, or this device's copy is kept as a protected backup, and a notice
+    // says which one was kept. Same progress, or nothing on this device yet: the cloud copy.
     function metaOf(text) { try { return Vault.backupMeta(JSON.parse(text)); } catch { return null; } }
-    async function reviewCopies(result) {
+    function pickCopy(result) {
         const local = localStorage.getItem(Vault.storageKey);
         const me = local ? metaOf(local) : null;
         const cloud = metaOf(result.data) || {};
-        if (result.meta && result.meta.device) cloud.device = result.meta.device;
         if (!me || (!me.xp && !me.level)) return 'cloud';                 // nothing here yet (new install)
-        if (me.xp === cloud.xp && me.level === cloud.level && me.coins === cloud.coins) return 'cloud';   // same progress
-        log('review', `Cloud copy differs: this device Lv ${me.level} · ${me.xp} XP, cloud Lv ${cloud.level} · ${cloud.xp} XP`);
-        try { Vault.createLocalBackup('Before choosing a copy'); } catch { /* still ask */ }
-        const when = (iso) => { try { return new Date(iso).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch { return ''; } };
-        let myAt = null; try { myAt = JSON.parse(local).updatedAt || null; } catch { /* no time */ }
-        const card = (title, m, at, dev, rec) => `<div class="bbr-c${rec ? ' rec' : ''}"><div class="bbr-h">${title}${rec ? '<span>Most progress</span>' : ''}</div>
-            <div class="bbr-lv">Lv ${m.level ?? '?'}</div><div class="bbr-xp">${(m.xp ?? 0).toLocaleString()} XP · 🪙 ${(m.coins ?? 0).toLocaleString()}</div>
-            <div class="bbr-m">${dev || 'Unknown device'}${at ? '<br>' + when(at) : ''}</div></div>`;
-        const meBest = (me.xp || 0) >= (cloud.xp || 0);
-        return new Promise((resolve) => {
-            const wrap = document.createElement('div');
-            wrap.className = 'bbr-scrim'; wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true');
-            wrap.innerHTML = `<style>
-                .bbr-scrim{position:fixed;inset:0;z-index:6000;background:rgba(5,4,2,.92);display:flex;align-items:center;justify-content:center;padding:16px;font:14px/1.35 system-ui,sans-serif;color:#f5ecd4}
-                .bbr{width:100%;max-width:420px;background:#15110a;border:1px solid #ffcc00;border-radius:18px;padding:18px;box-shadow:0 10px 40px rgba(0,0,0,.7)}
-                .bbr h2{margin:0 0 4px;font-size:18px;color:#ffcc00}.bbr p{margin:0 0 14px;color:#c2b48f;font-size:13px}
-                .bbr-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
-                .bbr-c{border:1px solid #3a2a0a;border-radius:14px;padding:12px;background:#1d170c;min-width:0}.bbr-c.rec{border-color:#4cd27a;background:#13210f}
-                .bbr-h{font-weight:700;font-size:13px;display:flex;flex-direction:column;gap:2px}.bbr-h span{font-size:11px;color:#4cd27a;font-weight:600}
-                .bbr-lv{font:800 24px/1.1 ui-monospace,monospace;color:#ffcc00;margin:8px 0 2px}.bbr-xp{font-size:13px}.bbr-m{font-size:11px;color:#a8996f;margin-top:6px}
-                .bbr-b{display:grid;gap:8px}.bbr-b button{border:0;border-radius:12px;padding:13px;font:800 14px system-ui,sans-serif;cursor:pointer}
-                .bbr-b .a{background:#ffcc00;color:#1a0f02}.bbr-b .b{background:#2a2418;color:#f5ecd4;border:1px solid #3a2a0a}
-                .bbr small{display:block;margin-top:10px;font-size:11px;color:#a8996f}</style>
-              <div class="bbr"><h2>Which save do you want?</h2><p>The cloud copy was saved by another device. Nothing changes until you pick.</p>
-                <div class="bbr-row">${card('📱 This device', me, myAt, me.device, meBest)}${card('☁️ Cloud', cloud, result.updatedAt, cloud.device, !meBest)}</div>
-                <div class="bbr-b"><button type="button" class="a" data-k="${meBest ? 'device' : 'cloud'}">${meBest ? 'Keep this device' : 'Use the cloud copy'}</button>
-                  <button type="button" class="b" data-k="${meBest ? 'cloud' : 'device'}">${meBest ? 'Use the cloud copy' : 'Keep this device'}</button></div>
-                <small>The copy you don't pick is kept: the cloud's in Cloud backups, this device's as the safety copy.</small></div>`;
-            wrap.addEventListener('click', (e) => {
-                const b = e.target.closest('button[data-k]'); if (!b) return;
-                wrap.querySelectorAll('button').forEach(x => { x.disabled = true; }); b.textContent = 'One moment…';
-                log('choice', b.dataset.k === 'device' ? 'Kept this device' : 'Chose the cloud copy');
-                resolve(b.dataset.k);
-                setTimeout(() => wrap.remove(), 300);
-            });
-            const add = () => document.body.appendChild(wrap);
-            if (document.body) add(); else document.addEventListener('DOMContentLoaded', add);
-        });
+        const n = (v) => Number(v) || 0;
+        const more = n(me.xp) !== n(cloud.xp) ? n(me.xp) > n(cloud.xp) : n(me.level) > n(cloud.level);
+        const pick = more ? 'device' : 'cloud';
+        if (n(me.xp) !== n(cloud.xp) || n(me.level) !== n(cloud.level)) log('choice', `Copies differ: this device Lv ${me.level} · ${me.xp} XP, cloud Lv ${cloud.level} · ${cloud.xp} XP. Kept ${more ? 'this device (more progress)' : 'the cloud copy (more progress)'}.`);
+        return pick;
+    }
+    // Settle the two copies. Returns true when the page is about to reload with the cloud copy.
+    async function settleCopies(result) {
+        if (pickCopy(result) === 'cloud') return await claim(result);
+        if (await keepDevice(result)) return true;
+        if (typeof Toast !== 'undefined') Toast.show('This device had more progress, so it was kept. The other copy is in Cloud backups.', 'neutral', { ms: 12000 });
+        return false;
     }
     // Keep this device's copy: the cloud copy is backed up first, then this device saves over it.
     // Returns true when you chose to keep the newer cloud save instead (it is loaded, and the page reloads).
@@ -464,16 +439,14 @@ const CloudSyncAuto = (() => {
             return await request('save-state', { ...body, confirmLower: true });
         }
     }
-    // Another device saved while this one was open: ask, don't go quiet.
+    // Another device saved while this one was open: settle the two copies, don't go quiet.
     let asking = false, startFails = 0, nextStart = 0;
     async function otherDevice() {
         if (asking) return;
         asking = true;
         try {
             const result = await request('load-state');
-            const pick = await reviewCopies(result);
-            if (pick === 'cloud') await claim(result);
-            else await keepDevice(result);
+            await settleCopies(result);
         } catch (error) { goInactive(); failure(error.message); }
         finally { asking = false; indicator(); }
     }
@@ -513,10 +486,8 @@ const CloudSyncAuto = (() => {
                 showViewOnly(mainNow);
                 if (result.revision !== revision) { if (await claim(result)) return; }
             } else if (result.data && !mine && result.revision !== revision) {
-                // Nov 20 2026 (Craft): REVIEW FIRST. Nothing replaces anything until you pick a copy.
-                const pick = await reviewCopies(result);
-                if (pick === 'cloud') { if (await claim(result)) return; }
-                else if (await keepDevice(result)) return;
+                // Nov 27 2026 (Craft): the copy with the most progress is kept by itself (no question any more).
+                if (await settleCopies(result)) return;
             } else if (result.data && result.revision !== revision) {
                 // This device is active; another tab of it saved. Same device
                 // copy, so just take the new revision.

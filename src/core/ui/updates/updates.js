@@ -34,6 +34,8 @@ const WHATS_NEW = [
         { icon: '🗺️', title: 'Claude can add quests', text: 'Ask Claude for a quest and it lands on your phone with every task. It can add a task to a quest you have too. Logged and undoable.', href: 'features/quests/quests.html' },
         // Nov 27 2026 (Craft): the progress floor (save-state.mjs, cloud-sync.js).
         { icon: '🛡️', title: 'Your level is protected', text: 'An older copy can no longer replace a save with more progress by mistake. BizzyBee shows both levels and asks first.', href: 'features/settings/settings.html' },
+        // Nov 27 2026 (Craft): the "Which save do you want?" screen was deleted (cloud-sync.js).
+        { icon: '🏆', title: 'Most progress is kept', text: 'When two copies differ, the one with the most XP is kept by itself. No more "Which save?" question. The other copy stays in Backups.', href: 'features/settings/settings.html' },
       ],
       // Nov 26 2026 (Craft): two cloud fixes before more people join (cloud-sync.js).
       fixed: [

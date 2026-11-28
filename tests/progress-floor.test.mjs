@@ -93,12 +93,14 @@ test('floor: saves with no level or XP recorded are let through, as before', asy
 
 // ---- the app ----
 const tick = () => new Promise(resolve => setImmediate(resolve));
-async function app({ pick = 'keep' } = {}) {
+// mine / cloud: the level and XP of the copy on this device and of the cloud copy.
+// sameDevice: the cloud copy was saved by this device (a normal start, nothing to settle).
+async function app({ pick = 'keep', mine = [11, 3650], cloud = [13, 4210], sameDevice = false } = {}) {
     const key = 'bizzybee_user_data:alice';
-    const mine = { schemaVersion: 8, user: { name: 'Laptop' }, quests: [], xp: 3650, level: 11 };
-    const cloudCopy = { schemaVersion: 8, user: { name: 'Phone' }, quests: [], xp: 4210, level: 13 };
-    const data = new Map([['bizzybee_session', 'identity'], ['bizzybee_cloud_owner', 'alice'], ['bizzybee_device_id', 'laptop'], [key, JSON.stringify(mine)],
-        [key + ':dirty', 'true'], [key + ':revision', JSON.stringify('r1')], ['bizzybee_auto_sync', 'true']]);
+    const copy = (name, [level, xp]) => ({ schemaVersion: 8, user: { name }, quests: [], xp, level });
+    const local = copy('Laptop', mine), cloudCopy = copy('Phone', cloud);
+    const data = new Map([['bizzybee_session', 'identity'], ['bizzybee_cloud_owner', 'alice'], ['bizzybee_device_id', 'laptop'], [key, JSON.stringify(local)],
+        [key + ':dirty', 'true'], [key + ':revision', JSON.stringify(sameDevice ? 'r9' : 'r1')], ['bizzybee_auto_sync', 'true']]);
     const localStorage = { getItem: k => data.get(k) ?? null, setItem: (k, v) => data.set(k, String(v)), removeItem: k => data.delete(k) };
     const window = new EventTarget(); window.location = { reload() { h.reloaded++; } };
     const document = new EventTarget(); document.visibilityState = 'visible'; document.getElementById = () => null;
@@ -106,28 +108,28 @@ async function app({ pick = 'keep' } = {}) {
     const tap = (el, k) => el.onTap && el.onTap({ target: { closest: (sel) => /data-k/.test(sel) ? { dataset: { k }, textContent: '' } : null } });
     document.createElement = () => { const el = { style: {}, setAttribute() {}, remove() { el.removed = true; }, querySelector: () => ({ addEventListener() {} }), querySelectorAll: () => [],
         addEventListener(type, fn) { if (type === 'click') el.onTap = fn; } }; return el; };
-    document.body = { appendChild(el) { h.popups.push(el); setImmediate(() => tap(el, /bbf-cover/.test(el.className) ? h.pick : 'device')); } };
+    document.body = { appendChild(el) { h.popups.push(el); setImmediate(() => tap(el, h.pick)); } };
     document.documentElement = { classList: { toggle() {} } };
     const user = { id: 'alice', jwt: async () => 'token' };
-    const Vault = { storageKey: key, state: mine, init: async () => {}, exportFullState: () => JSON.stringify(Vault.state, null, 2),
+    const Vault = { storageKey: key, state: local, init: async () => {}, exportFullState: () => JSON.stringify(Vault.state, null, 2),
         importFullState(value) { h.imports++; Vault.state = JSON.parse(value); data.set(key, JSON.stringify(Vault.state)); data.set(key + ':dirty', 'false'); return { ok: true }; },
-        backupMeta: (s) => ({ level: s.level, xp: s.xp, coins: 0 }), getLocalBackups: () => [{ id: 'b1' }], validateFullState() {}, createLocalBackup() { h.backups++; } };
-    const h = { data, key, Vault, pick, imports: 0, reloaded: 0, backups: 0, popups: [], posts: [] };
-    const context = vm.createContext({ localStorage, window, document, Vault, Event, CustomEvent, AbortSignal, bbDeviceName: () => 'Windows PC', Toast: { show() {} }, setImmediate,
+        backupMeta: (st) => ({ level: st.level, xp: st.xp, coins: 0 }), getLocalBackups: () => [{ id: 'b1' }], validateFullState() {}, createLocalBackup(reason) { h.backups.push(reason); } };
+    const h = { data, key, Vault, pick, imports: 0, reloaded: 0, backups: [], popups: [], posts: [], toasts: [], cloudXp: cloud[1], cloudLevel: cloud[0] };
+    const context = vm.createContext({ localStorage, window, document, Vault, Event, CustomEvent, AbortSignal, bbDeviceName: () => 'Windows PC', Toast: { show(m) { h.toasts.push(m); } }, setImmediate,
         setTimeout: () => 1, clearTimeout() {}, setInterval() {},
         netlifyIdentity: { currentUser: () => user, init() {}, on() {} },
         fetch: async (url, options) => {
             const path = String(url).split('/.netlify/functions/')[1];
             if (options.method === 'GET') {
                 if (path === 'inbox') return { ok: true, json: async () => ({ ok: true, items: [], main: null }) };
-                return { ok: true, json: async () => ({ ok: true, data: JSON.stringify(cloudCopy), revision: 'r9', encrypted: true, device: 'phone', meta: { level: 13, xp: 4210, device: 'Android app' }, updatedAt: '2026-11-27T12:00:00.000Z' }) };
+                return { ok: true, json: async () => ({ ok: true, data: JSON.stringify(cloudCopy), revision: 'r9', encrypted: true, device: sameDevice ? 'laptop' : 'phone', meta: { level: cloud[0], xp: cloud[1], device: 'Android app' }, updatedAt: '2026-11-27T12:00:00.000Z' }) };
             }
-            const b = JSON.parse(options.body);
-            h.posts.push({ path, ...b });
-            // The pretend cloud holds level 13 and applies the floor like the real one.
-            const sent = JSON.parse(b.data);
-            const refused = path === 'save-state' && sent.xp < 4210 && b.confirmLower !== true;
-            const result = refused ? { ok: false, code: 'lower-progress', cloud: { level: 13, xp: 4210, device: 'Android app' }, yours: { level: sent.level, xp: sent.xp }, error: 'This copy has less progress than your cloud save. Nothing was replaced.' }
+            const body = JSON.parse(options.body);
+            h.posts.push({ path, ...body });
+            // The pretend cloud applies the floor like the real one: a replacing save with less XP is refused.
+            const sent = JSON.parse(body.data);
+            const refused = path === 'save-state' && (body.takeover || body.preservePrevious) && sent.xp < h.cloudXp && body.confirmLower !== true;
+            const result = refused ? { ok: false, code: 'lower-progress', cloud: { level: h.cloudLevel, xp: h.cloudXp, device: 'Android app' }, yours: { level: sent.level, xp: sent.xp }, error: 'This copy has less progress than your cloud save. Nothing was replaced.' }
                 : { ok: true, revision: 'r10', updatedAt: '2026-11-27T12:01:00.000Z' };
             return { ok: result.ok, status: result.ok ? 200 : 409, json: async () => result };
         } });
@@ -136,27 +138,70 @@ async function app({ pick = 'keep' } = {}) {
     for (let i = 0; i < 12; i++) await tick();
     return h;
 }
-test('app: picking the older device copy by mistake shows both levels, and "Keep the newer save" loads the cloud save', async () => {
-    const h = await app({ pick: 'keep' });
-    const floor = h.popups.filter(p => /bbf-cover/.test(p.className));
-    assert.equal(floor.length, 1, 'the floor pop-up was shown once');
-    assert.match(floor[0].innerHTML, /Level 13/); assert.match(floor[0].innerHTML, /Level 11/); assert.match(floor[0].innerHTML, /4,210 XP/);
-    const saves = h.posts.filter(p => p.path === 'save-state');
-    assert.equal(saves.some(p => p.confirmLower === true), false, 'nothing was sent as confirmed');
-    assert.equal(h.Vault.state.level, 13, 'this device now holds the newer save');
-    assert.equal(JSON.parse(saves.at(-1).data).level, 13, 'and the last save sent is the newer one');
+const floorPops = (h) => h.popups.filter(p => /bbf-cover/.test(p.className));
+const saves = (h) => h.posts.filter(p => p.path === 'save-state');
+
+// Nov 27 2026 (Craft): the "Which save do you want?" screen was deleted. The copy with the most progress is kept.
+test('two copies differ, the cloud has more progress: the cloud copy is loaded, with no question', async () => {
+    const h = await app({ mine: [11, 3650], cloud: [13, 4210] });
+    assert.equal(h.popups.length, 0, 'no pop-up at all');
+    assert.equal(h.Vault.state.level, 13);
     assert.equal(h.reloaded, 1);
+    assert.ok(h.backups.some(r => /before the cloud copy replaced it/.test(r)), 'this device\'s copy is kept as a backup');
+    assert.equal(saves(h).length, 1); assert.equal(JSON.parse(saves(h)[0].data).level, 13);
+    assert.equal(saves(h).some(p => p.confirmLower), false);
+});
+test('two copies differ, this device has more progress: this device is kept, the cloud copy goes to Backups', async () => {
+    const h = await app({ mine: [14, 4800], cloud: [13, 4210] });
+    assert.equal(h.popups.length, 0, 'no pop-up at all');
+    assert.equal(h.imports, 0); assert.equal(h.reloaded, 0);
+    assert.equal(h.Vault.state.level, 14);
+    assert.equal(saves(h).length, 1);
+    assert.equal(JSON.parse(saves(h)[0].data).level, 14);
+    assert.equal(saves(h)[0].preservePrevious, true, 'the cloud copy is backed up first');
+    assert.equal(saves(h)[0].confirmLower, undefined);
+    assert.ok(h.toasts.some(t => /more progress, so it was kept/.test(t)), 'a notice says which copy was kept');
+    assert.equal(h.engine.isReady(), true);
+});
+test('two copies with the same XP: the higher level wins; the very same progress loads the cloud copy', async () => {
+    const lvl = await app({ mine: [14, 4210], cloud: [13, 4210] });
+    assert.equal(lvl.Vault.state.level, 14); assert.equal(lvl.imports, 0);
+    const same = await app({ mine: [13, 4210], cloud: [13, 4210] });
+    assert.equal(same.imports, 1); assert.equal(same.Vault.state.user.name, 'Phone'); assert.equal(same.popups.length, 0);
+});
+test('the deleted screen is gone from the code', () => {
+    const src = readFileSync(new URL('../src/core/services/cloud-sync/cloud-sync.js', import.meta.url), 'utf8');
+    assert.doesNotMatch(src, /reviewCopies|Which save do you want\?<|bbr-row/);
+});
+
+// The floor still guards the buttons that replace the cloud copy on purpose ("Use this device's copy").
+async function lowerCopyHere(pick) {
+    const h = await app({ pick, mine: [13, 4210], cloud: [13, 4210], sameDevice: true });
+    assert.equal(h.engine.isReady(), true);
+    h.Vault.state = { ...h.Vault.state, user: { name: 'Old copy' }, level: 11, xp: 3650 };   // an older copy was brought back on this device
+    h.posts.length = 0;
+    let error = null;
+    const run = h.engine.useDeviceCopy().catch(e => { error = e; });
+    for (let i = 0; i < 12; i++) await tick();
+    await run;
+    return { h, error };
+}
+test('app: "Use this device\'s copy" with less progress shows both levels, and "Keep the newer save" replaces nothing', async () => {
+    const { h, error } = await lowerCopyHere('keep');
+    assert.equal(floorPops(h).length, 1, 'the floor pop-up was shown once');
+    assert.match(floorPops(h)[0].innerHTML, /Level 13/); assert.match(floorPops(h)[0].innerHTML, /Level 11/); assert.match(floorPops(h)[0].innerHTML, /4,210 XP/);
+    assert.equal(saves(h).length, 1, 'only the refused try was sent');
+    assert.equal(saves(h).some(p => p.confirmLower === true), false);
+    assert.match(String(error && error.message), /Kept the newer cloud save/);
 });
 test('app: "Replace anyway" sends the same copy again, confirmed', async () => {
-    const h = await app({ pick: 'replace' });
-    const saves = h.posts.filter(p => p.path === 'save-state');
-    assert.equal(saves.length, 2);
-    assert.equal(saves[0].confirmLower, undefined);
-    assert.equal(saves[1].confirmLower, true);
-    assert.equal(JSON.parse(saves[1].data).level, 11);
-    assert.equal(saves[1].preservePrevious, true, 'the newer cloud copy goes to Backups first');
-    assert.equal(h.Vault.state.level, 11);
-    assert.equal(h.engine.isReady(), true);
+    const { h, error } = await lowerCopyHere('replace');
+    assert.equal(error, null);
+    assert.equal(saves(h).length, 2);
+    assert.equal(saves(h)[0].confirmLower, undefined);
+    assert.equal(saves(h)[1].confirmLower, true);
+    assert.equal(JSON.parse(saves(h)[1].data).level, 11);
+    assert.equal(saves(h)[1].preservePrevious, true, 'the newer cloud copy goes to Backups first');
 });
 test('app: the floor pop-up follows the theme (solid cover, black box, gold outline, red top, title bar)', () => {
     const src = readFileSync(new URL('../src/core/services/cloud-sync/cloud-sync.js', import.meta.url), 'utf8');
