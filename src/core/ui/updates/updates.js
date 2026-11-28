@@ -229,7 +229,7 @@ const BizzyUpdates = (() => {
     const Cap = window.Capacitor;
     const isApp = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
     const P = (n) => (isApp && Cap.Plugins && Cap.Plugins[n]) || null;
-    const REPO = 'CraftWho/Bizzybee_App';
+    const REPO = 'CraftWho/BizzyBee-Android';   // Nov 27 2026 (Craft): APK downloads moved to their own public repo; the code repo goes private
     const TOKEN_KEY = 'bizzybee_gh_token', CHECK_KEY = 'bizzybee_update_checked', LATER_KEY = 'bizzybee_update_later';
     const root = () => { const i = location.pathname.indexOf('/src/'); return i >= 0 ? location.pathname.slice(0, i) : ''; };
     const cmp = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };

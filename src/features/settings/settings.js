@@ -263,7 +263,7 @@ function initPhoneFeatures(tries = 0) {
     }
     const N = typeof BizzyNative !== 'undefined' ? BizzyNative : null;
     if (!app || !N) {
-        host.innerHTML = `<a class="row" href="https://github.com/CraftWho/Bizzybee_App/releases/latest" target="_blank" rel="noopener"><span class="hx">📱</span><span class="mid"><b>Get the Android app</b><small>Offline reminders, steps, face or fingerprint unlock, your phone calendar and more.</small></span><span class="chev">›</span></a>`;
+        host.innerHTML = `<a class="row" href="https://github.com/CraftWho/BizzyBee-Android/releases/latest" target="_blank" rel="noopener"><span class="hx">📱</span><span class="mid"><b>Get the Android app</b><small>Offline reminders, steps, face or fingerprint unlock, your phone calendar and more.</small></span><span class="chev">›</span></a>`;
         return;
     }
     const sw = (id, on, label) => `<label class="toggle-switch"><input type="checkbox" id="${id}" aria-label="${label}"${on ? ' checked' : ''}><span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span></label>`;

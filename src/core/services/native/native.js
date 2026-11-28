@@ -426,7 +426,7 @@ const BizzyNative = (() => {
         previewSound: (sound, alarm) => { try { Alerts().previewSound({ sound, alarm: !!alarm }); } catch {} },
         previewRhythm: (key) => { try { Alerts().previewVibration({ pattern: (RHYTHMS[key] || RHYTHMS.buzz).p }); } catch {} },
         buzz(ms = 30) { if (isApp && prefs.vibration() && navigator.vibrate) navigator.vibrate(ms); },
-        releasesUrl: 'https://github.com/CraftWho/Bizzybee_App/releases/latest',
+        releasesUrl: 'https://github.com/CraftWho/BizzyBee-Android/releases/latest',   // Nov 27 2026 (Craft): the app-only repo
         quickSave, handleLink, updateHiveBar, scheduleHiveAlerts, hivePrefs,
         pinSaveButton: async () => { const r = await P('BeeFiles').shortcuts({ pin: true }); return r; },
     };
