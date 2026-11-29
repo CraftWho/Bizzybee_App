@@ -35,6 +35,7 @@ const WHATS_NEW = [
         // Nov 27 2026 (Craft): the progress floor (save-state.mjs, cloud-sync.js).
         { icon: '🛡️', title: 'Your level is protected', text: 'An older copy can no longer replace a save with more progress by mistake. BizzyBee shows both levels and asks first.', href: 'features/settings/settings.html' },
         // Nov 28 2026 (Craft): raids come a little more often (raidChance in db.js).
+        { icon: '🎄', title: 'Christmas look and BizzyBee White', text: 'A Christmas look turns on by itself on Dec 24 and 25. BizzyBee White is a quick light version of the app: pick it in Themes. Some icons look different in it.', href: 'features/themes/themes.html' },   // Nov 29 2026 (Craft)
         { icon: '🦃', title: 'Thanksgiving look and a clearer Themes page', text: 'A Thanksgiving look turns on by itself on the 4th Thursday of November. Themes now has one switch for holiday looks, and a Look button to see each one.', href: 'features/themes/themes.html' },   // Nov 28 2026 (Craft)
         { icon: '🏆', title: 'Guide achievements', text: 'Read the Guide and finish tutorials to earn coins, Pollen, tickets and a new title. Press Claim on the Guide page.', href: 'features/guide/guide.html' },   // Nov 28 2026 (Craft)
         { icon: '🔴', title: 'Red dots that matter', text: 'Tickets no longer light the menu dot. It now lights for a skill reward, a Guide achievement to claim, the daily bonus, a bee that needs help, a raid, an egg ready to hatch or an update.' },   // Nov 28 2026 (Craft)

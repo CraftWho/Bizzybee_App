@@ -69,3 +69,27 @@
 .bb-leaf { position: absolute; top: -34px; left: var(--x, 50%); font-size: 20px; animation: bbLeafFall var(--t, 10s) linear forwards; }
 @keyframes bbLeafFall { to { transform: translate(var(--dx, 0), 108vh) rotate(var(--rot, 180deg)); } }
 @media (prefers-reduced-motion: reduce) { .bb-leaves { display: none; } }
+
+/* ---------- 🎄 Christmas (Nov 29 2026, Craft): Dec 24 and 25 ---------- */
+:root[data-skin="christmas"] {
+    --bb-accent: #3fbf7f;  --bb-accent-rgb: 63, 191, 127;
+    --bb-accent-hi: #7ddba8;  --bb-accent-lo: #2a9a62;  --bb-accent-ink: #04140b;
+    --bb-accent-deep: #145233;  --bb-accent-pale: #d6f5e4;
+    --bb-t-hi: #7ddba8;  --bb-t-mid: #3fbf7f;  --bb-t-lo: #238a55;
+    --bb-alt: #d42a2a;  --bb-alt-rgb: 212, 42, 42;  --bb-alt-soft: #f09a9a;
+    --bb-bg: #050d08;  --bb-surface: #0b1a11;  --bb-surface-2: #10261a;  --bb-plate: #09150e;
+    --bb-ink: #f4f7f2;  --bb-muted: #a9c2b3;
+    --shell-honey-hi: #d6f5e4;
+    --shell-amber: #2a9a62;
+}
+[data-skin="christmas"] body { background-color: var(--bb-bg); }
+[data-skin="christmas"] .app-dock { background: linear-gradient(180deg, #10261a, #050d08); }
+
+/* ---------- 🤍 BizzyBee White, the quick version (Nov 29 2026, Craft) ----------
+   One filter flips every colour of the page, then turns the hues back so gold stays gold-brown and
+   red stays red. It is not a hand-made light look. Pictures, bee cards and the falling holiday bits
+   are flipped a second time, which puts them back to their real colours. */
+html[data-mode="white"] { filter: invert(1) hue-rotate(180deg); background: #000; }
+html[data-mode="white"] :is(img, video, canvas, image, .bc-card, .bee-card, .bb-leaves, .bb-bats, .th-pv) { filter: invert(1) hue-rotate(180deg); }
+/* Inside something already flipped back, pictures must not flip again. */
+html[data-mode="white"] :is(.bc-card, .bee-card, .bb-leaves, .bb-bats, .th-pv) :is(img, video, canvas, image) { filter: none; }

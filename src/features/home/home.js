@@ -392,7 +392,7 @@ const APP_ICONS = {
 // screen. Hold any app to rearrange (apps wiggle), drag, then tap Done.
 // The order is kept in the save (state.homeAppOrder), so it follows you.
 const HOME_APPS = [
-    { key: 'hive-mind', label: 'Hive Mind' }, { key: 'hive-life', label: 'Hive Life', href: '../hive-mind/hive-mind.html?view=life' }, { key: 'models', label: 'Bee Models' }, { key: 'honey-store', label: 'Honey Mart' },   // Nov 1 2026 (Craft): renamed
+    { key: 'hive-mind', label: 'Hive Mind' }, { key: 'hive-life', label: 'Hive Life', href: '../hive-mind/hive-mind.html?view=life' }, { key: 'models', label: 'Bee Models' }, { key: 'honey-store', label: 'Honey Store' },   // Nov 1 2026 (Craft): renamed
     { key: 'skills', label: 'Skills' }, { key: 'map', label: 'Map' },
     { key: 'dashboard', label: 'Dashboard' }, { key: 'profile', label: 'Profile' }, { key: 'plugin-hub', label: 'Plugins' },
     { key: 'hive-archive', label: 'Hive Archive' }, { key: 'notifications', label: 'Notifications' }, { key: 'settings', label: 'Settings' }

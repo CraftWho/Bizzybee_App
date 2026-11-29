@@ -39,9 +39,12 @@
         try { devDay = localStorage.getItem('bizzybee_dev_day'); } catch (e) { /* storage off */ }
         const d = devDay ? new Date(devDay + 'T12:00:00') : new Date();
         const auto = (d.getMonth() === 9 && d.getDate() === 31) ? 'halloween'
-            : (d.getMonth() === 10 && d.getDay() === 4 && d.getDate() >= 22 && d.getDate() <= 28) ? 'thanksgiving' : 'bee';
+            : (d.getMonth() === 10 && d.getDay() === 4 && d.getDate() >= 22 && d.getDate() <= 28) ? 'thanksgiving'
+            : (d.getMonth() === 11 && (d.getDate() === 24 || d.getDate() === 25)) ? 'christmas' : 'bee';   // Nov 29 2026 (Craft): Christmas
         const skin = pick === 'auto' ? auto : pick;
         if (skin && skin !== 'bee') document.documentElement.dataset.skin = skin;
+        // Nov 29 2026 (Craft): BizzyBee White (the quick version). Holiday looks follow it.
+        try { if (localStorage.getItem('bizzybee_theme_mode') === 'white') document.documentElement.dataset.mode = 'white'; } catch (e) { /* storage off */ }
     }
     if (me.dataset.load === 'styles') {
         document.write(STYLES.map(f => `<link rel="stylesheet" href="${core}${f}">`).join(''));

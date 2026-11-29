@@ -29,3 +29,7 @@
 .thv .th-toggle[aria-checked="true"] { background: var(--bb-accent); }
 .thv .th-toggle[aria-checked="true"] i { left: 25px; background: var(--bb-accent-ink); }
 .thv .th-hol .bb-btn { cursor: pointer; }
+
+/* Nov 29 2026 (Craft): Black and White are two cards you pick from. */
+.thv .th-card.th-look { cursor: pointer; width: 100%; box-shadow: none; clip-path: none; }
+.thv .th-card.th-look[aria-checked="true"] { border-color: var(--bb-accent); box-shadow: 0 0 0 2px var(--bb-accent); }

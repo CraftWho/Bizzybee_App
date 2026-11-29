@@ -29,6 +29,9 @@ test('themes: Halloween on Oct 31, Thanksgiving on the 4th Thursday of November,
     assert.equal(on('2026-11-27'), 'bee');            // the day after
     assert.equal(on('2026-11-28'), 'bee');
     assert.equal(on('2026-07-04'), 'bee');
+    assert.equal(on('2026-12-24'), 'christmas');   // Nov 29 2026 (Craft)
+    assert.equal(on('2026-12-25'), 'christmas');
+    assert.equal(on('2026-12-26'), 'bee');
 });
 
 test('themes: the switch turns holiday looks off, and a holiday look cannot be saved', () => {
@@ -53,9 +56,9 @@ test('themes: Look shows a holiday now without saving it; the next holiday is na
     assert.equal(h.T.preview('bee'), 'bee');   // only holiday looks can be looked at
     assert.equal(h.T.preview(null), 'bee');
     const next = h.T.nextHoliday();
-    assert.equal(next.id, 'halloween');
-    assert.equal(next.date.getFullYear(), 2027);
-    assert.equal(h.T.holidays().map(x => x.id).join(), 'halloween,thanksgiving');
+    assert.equal(next.id, 'christmas');
+    assert.equal(next.date.getFullYear(), 2026);
+    assert.equal(h.T.holidays().map(x => x.id).join(), 'halloween,thanksgiving,christmas');
     assert.equal(h.T.list().map(x => x.id).join(), 'auto,bee');
 });
 
@@ -63,4 +66,21 @@ test('themes: the start-up code in boot.js picks the same holiday days', () => {
     const boot = readFileSync(new URL('../src/core/boot.js', import.meta.url), 'utf8');
     assert.match(boot, /d\.getMonth\(\) === 10 && d\.getDay\(\) === 4 && d\.getDate\(\) >= 22 && d\.getDate\(\) <= 28\) \? 'thanksgiving'/);
     assert.match(boot, /d\.getMonth\(\) === 9 && d\.getDate\(\) === 31\) \? 'halloween'/);
+    assert.match(boot, /d\.getMonth\(\) === 11 && \(d\.getDate\(\) === 24 \|\| d\.getDate\(\) === 25\)\) \? 'christmas'/);
+    assert.match(boot, /bizzybee_theme_mode'\) === 'white'\) document\.documentElement\.dataset\.mode = 'white'/);
+});
+
+// Nov 29 2026 (Craft): BizzyBee White is saved apart from the holiday switch, and holiday looks keep working in it.
+test('themes: Black or White is its own pick and does not touch the holiday switch', () => {
+    const h = harness({ day: '2026-12-25' });
+    assert.equal(h.T.mode(), 'black');
+    assert.equal(h.html.dataset.mode, undefined);
+    assert.equal(h.T.setMode('white'), 'white');
+    assert.equal(h.html.dataset.mode, 'white');
+    assert.equal(h.html.dataset.skin, 'christmas');
+    assert.equal(h.data.get('bizzybee_theme_mode'), 'white');
+    assert.equal(h.T.pick(), 'auto');
+    assert.equal(h.T.setMode('anything else'), 'black');
+    assert.equal(h.html.dataset.mode, undefined);
+    assert.equal(h.data.get('bizzybee_theme_mode'), undefined);
 });
