@@ -1,6 +1,6 @@
 // WorkerCard (Nov 1 2026, Craft; from 1.0.7, approved demo). One small
-// rectangle for a bee at work: face, name, rarity, job, power, and health /
-// stamina / fullness bars. The scores live in db.js (beeJobScore, combPower)
+// rectangle for a bee at work: face, name, rarity, job, power, and five labeled
+// stat bars (health, stamina, fatigue, fullness, happiness). The scores live in db.js (beeJobScore, combPower)
 // so auto-manage uses the same numbers.
 //   WorkerCard.html(bee, { job, effect, action, label, leader, note, extra, actClass })
 //   WorkerCard.state(bee) -> 'faint' | 'sick' | 'ready' | 'rest' | 'hungry' | 'worn' | 'work' | 'idle'
@@ -28,12 +28,15 @@ const WorkerCard = (() => {
         const f = typeof beeFeeling === 'function' ? beeFeeling(bee) : { face: '🙂' };
         const L = bee.life || {};
         const st = state(bee);
-        const bar = (v, c) => `<i style="--v:${Math.round(v ?? 0)}%;--c:${c}"></i>`;
+        // Nov 30 2026 (Craft; approved demo): every stat has its own bar, name and number. Every bar starts
+        // full at 100 and goes down, so a short bar always means "needs care". Fatigue counts up in the
+        // save, so it is shown as 100 minus fatigue. Under 40 turns red.
+        const stat = (icon, name, v, c) => { const n = Math.max(0, Math.min(100, Math.round(v ?? 0))); return `<span class="wk-stat${n < 40 ? ' low' : ''}"><span aria-hidden="true">${icon}</span><span>${name}</span><i style="--v:${n}%;--c:${c}"></i><b>${n}</b></span>`; };
         return `<div class="wk-card r-${esc(bee.rarity)} st-${st}" data-bee="${esc(bee.id)}">
             <button type="button" class="wk-face" data-card="${esc(bee.id)}" aria-label="Open ${esc(bee.name)}">${f.face}</button>
             <div class="wk-mid"><b>${esc(bee.name)}${bee.sex === 'm' ? ' ♂' : ''}</b>
                 <small><span class="wk-r">${esc(bee.rarity)}</span>${info ? ` · ${info.icon} ${esc(info.label)}` : ''}${bee.talent && bee.talent === job ? ' ⭐' : ''}${info ? ` · power ${score(bee, job)}` : ''}${leader ? ' · <span class="wk-lead">🎖 Leader</span>' : ''}</small>
-                <span class="wk-bars" aria-label="Health ${Math.round(L.health ?? 0)}, stamina ${Math.round(L.stamina ?? 0)}, fullness ${Math.round(L.fullness ?? 0)}">${bar(L.health, '#5fd38a')}${bar(L.stamina, '#5aa9ff')}${bar(L.fullness, '#ffcc00')}</span>
+                <span class="wk-stats">${stat('❤️', 'Health', L.health, '#5fd38a')}${stat('⚡', 'Stamina', L.stamina, '#5aa9ff')}${stat('🥱', 'Fatigue', 100 - (L.fatigue || 0), '#ff8a3d')}${stat('🍯', 'Fullness', L.fullness, '#ffcc00')}${stat('😊', 'Happiness', L.happiness, '#e58fff')}</span>
                 ${note || (st !== 'work' && st !== 'idle') ? `<small class="wk-why">${note || esc(f.why || '')}</small>` : ''}
                 ${effect ? `<small class="wk-eff">${effect}</small>` : ''}</div>
             ${extra}${action ? `<button type="button" class="wk-act${actClass ? ' ' + actClass : ''}" data-wk="${esc(action)}" data-job="${esc(job || '')}" data-bee="${esc(bee.id)}">${esc(label)}</button>` : ''}

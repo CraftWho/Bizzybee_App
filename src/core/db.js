@@ -7408,6 +7408,71 @@ Object.assign(DatabaseManager.prototype, {
         this.tendSoon();
         return { to: 'rest', bee: b, note: need === 'nursery' ? 'Nursery beds are full.' : need === 'cafe' ? 'No stored honey for a meal.' : '' };
     },
+    // Nov 30 2026 (Craft; approved demo): Assign. One button on every comb row opens a pop-up that lists
+    // only what this bee can do right now: its job, Rest, the Cafeteria, the Play Yard, a Nursery bed.
+    // His words: "If a bee cannot work that job then the option will not be available to select from."
+    // A bee still only does the job it was born for (or its title's job). Fainted bees, eggs and bees
+    // in a Nursery bed get no options.
+    assignOptions(id) {
+        const b = this.getHiveBees().find(x => x.id === id), L = b && b.life;
+        if (!L || L.faintedAt || beeIsBrood(b) || b.rarity === 'Royal' || L.nursery) return [];
+        const out = [], locked = beeLockedJob(b), playing = this._onBreak(b);
+        const inPlace = !!(b.class && locked && (L.recuperate || playing));   // a title-locked bee rests and plays in its spot
+        if (inPlace) {
+            out.push({ id: 'job', job: b.class, back: true });
+        } else if (!b.class) {
+            const j = L.restFrom || locked || b.talent;
+            if (j && BEE_CLASSES[j] && !HIVE_JOB_RULES) out.push({ id: 'job', job: j, back: !!L.restFrom });
+            else if (j && BEE_CLASSES[j] && this.hiveOpenJobs().includes(j) && this.beeFitsJob(b, j)) {
+                const hs = this.jobHolders(j), room = hs.length < this.jobSlots(j);
+                // Coming back from rest, it can take over from a more tired worker (the Return rule).
+                const swap = !!L.restFrom && hs.some(h => !beeLockedJob(h) && h.life && h.life.stamina < L.stamina);
+                if (room || swap) out.push({ id: 'job', job: j, back: !!L.restFrom });
+            }
+        }
+        if ((L.sickUntil || beeHurtLevel(b) > 0) && this.nurseryBeds().free > 0) out.push({ id: 'nursery' });
+        if (!L.recuperate) out.push({ id: 'rest' });
+        if (Math.round(L.fullness ?? 0) < 100 && this.state.hive.honey >= CAFE.cost) out.push({ id: 'cafe' });
+        if (!playing) out.push({ id: 'play' });
+        return out;
+    },
+    assignBee(id, what) {
+        const b = this.getHiveBees().find(x => x.id === id), L = b && b.life;
+        const opt = this.assignOptions(id).find(o => o.id === what);
+        if (!opt) return { ok: false, text: 'That bee cannot do that right now.' };
+        const name = b.name, label = (j) => (BEE_CLASSES[j] || {}).label || 'job';
+        if (what === 'job') {
+            let r;
+            if (b.class) { delete L.recuperate; delete L.playUntil; delete L.playFor; this.save(); this.tendSoon(); r = b; }
+            else { delete L.playUntil; delete L.playFor; r = L.restFrom ? this.returnBeeToWork(id) : this.assignBeeClass(id, opt.job); }
+            return r ? { ok: true, to: 'job', bee: b, text: `${BEE_CLASSES[opt.job].icon} ${name} is working as a ${label(opt.job)}.` } : { ok: false, text: this.lastJobError || 'That bee cannot do that job.' };
+        }
+        if (what === 'nursery') {
+            const r = this.sendToNursery(id);
+            if (r.ok) { delete L.playUntil; delete L.playFor; this.save(); }
+            return r.ok ? { ok: true, to: 'nursery', bee: b, text: `🛏️ ${name} is in a Nursery bed.` } : { ok: false, text: r.error };
+        }
+        if (what === 'rest') {
+            delete L.playUntil; delete L.playFor;
+            const r = this.assignBeeClass(id, 'recuperate');
+            return r ? { ok: true, to: 'rest', bee: b, text: `💤 ${name} is resting.` } : { ok: false, text: 'That bee cannot rest right now.' };
+        }
+        if (what === 'cafe') {
+            if (!this._cafeMeal(b, new Date(), this._workers('receiver').length)) return { ok: false, text: 'No stored honey for a meal.' };
+            this.save();
+            return { ok: true, to: 'cafe', bee: b, text: `🍽️ ${name} ate at the Cafeteria.` };
+        }
+        // Play Yard: a play break. It lasts UNHAPPY.breakHours, and longer while the bee is still unhappy.
+        // Its job waits: a normal bee leaves the spot and remembers it, a title-locked bee keeps it.
+        const day = todayISO();
+        if (b.class && !beeLockedJob(b)) { const j = b.class; b.class = null; b.jobSince = day; L.restFrom = j; }
+        delete L.recuperate;
+        if (L.restFrom) delete L.idleSince;   // a bee with no job to go back to keeps counting its idle days
+        L.playUntil = new Date(Date.now() + UNHAPPY.breakHours * 3600000).toISOString(); L.playFor = 'happy';
+        this._lifeEvent('bored', `🪀 ${name} was sent to play in the Play Yard.`, { beeId: b.id });
+        this.save(); this.tendSoon();
+        return { ok: true, to: 'play', bee: b, text: `🪀 ${name} is playing in the Play Yard.` };
+    },
     // Nov 9 2026 (Craft): each working Rescue Team bee carries one hurt or sick bee an hour
     // to a free Nursery bed. The patient keeps its job slot and goes back when healed.
     // Nov 17 2026 (Craft): Rescue works on demand, not once an hour. The moment a bee is sick or under

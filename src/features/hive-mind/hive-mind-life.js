@@ -351,10 +351,10 @@ function autoPanel() {
                 + Vault._workers('barrier').reduce((n, b) => n + Math.round((b.stats.hp || 0) * 0.4), 0);
             return `<p class="hl-note">🛡️ Raid defense ${def} · ${Math.round(raidChance(Vault.getHiveStreak()) * 100)}% raid risk a day. ${list.filter(isOut).length} out foraging.</p>`;
         }
-        if (c.id === 'nojob') return `<p class="hl-note">Bees here play by day, which keeps them happy. Tap Job ▾ to give one a job, or turn on Auto-manage. Upset after 3 days without work.</p>`;
+        if (c.id === 'nojob') return `<p class="hl-note">Bees here play by day, which keeps them happy. Tap Assign to give one a job, or turn on Auto-manage. Upset after 3 days without work.</p>`;
         if (c.id === 'grave') return `<p class="hl-note">⚰️ ${Vault._workers('undertaker').length ? 'Undertakers at work: up to 5 To-Dos each, once a day after 9 AM.' : 'No Undertaker yet. Give a bee with the Undertaker talent this job.'}</p>`;
         if (c.id === 'fainted') return `<p class="hl-note">Fainted bees wake by themselves after ${LIFE.wakeDays} days, or a working Nurse wakes one a day. Tap a bee to revive it now.</p>`;
-        return `<p class="hl-note">Resting: +4 stamina and −3 fatigue an hour by day, more at night. Return sends a bee back to its job now.</p>`;
+        return `<p class="hl-note">Resting: +4 Stamina and +3 Fatigue an hour by day, more at night. Assign sends a bee back to its job now.</p>`;
     }
 
     // ⭐ = the bee's natural talent (+20% at it). A Named Beast's job is
@@ -406,22 +406,57 @@ function autoPanel() {
             const from = L.restFrom && BEE_CLASSES[L.restFrom];
             const P = Vault.autoSwapPrefs();
             const note = `😴 ⚡${Math.round(L.stamina ?? 0)} now · Ready at ⚡${P.returnPct}`;
-            if (from) return cardFor(bee, { job: L.restFrom, action: 'return', label: 'Return', actClass: 'back', note });
-            // Nov 24 2026 (Craft; review fix): a title-locked bee rests in place, so it has no restFrom. Same Return button.
-            if (bee.class && typeof beeLockedJob === 'function' && beeLockedJob(bee)) return cardFor(bee, { job: bee.class, action: 'return', label: 'Return', actClass: 'back', note });
-            return cardFor(bee, { note, extra: renBtn(bee), action: 'pick', label: 'Job ▾', actClass: 'soft' });
+            // Nov 30 2026 (Craft): every row has the same Assign button now (it was Return / Job here).
+            if (from) return cardFor(bee, { job: L.restFrom, ...ASSIGN, note });
+            // Nov 24 2026 (Craft; review fix): a title-locked bee rests in place, so it has no restFrom.
+            if (bee.class && typeof beeLockedJob === 'function' && beeLockedJob(bee)) return cardFor(bee, { job: bee.class, ...ASSIGN, note });
+            return cardFor(bee, { note, extra: renBtn(bee), ...ASSIGN });
         }
         const merge = !bee.class && Vault.beeMergeStatus && Vault.beeMergeStatus(bee) === 'spare' ? `<a class="hl-ren hl-merge" href="../gacha/gacha.html?pick=${encodeURIComponent(bee.id)}#merge" aria-label="Merge ${esc(bee.name)}">🧬</a>` : '';
         const brk = Vault._onBreak && Vault._onBreak(bee) ? `🪀 Play break until ${new Date(L.playUntil).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}` : '';
-        return cardFor(bee, { extra: renBtn(bee) + merge, action: 'pick', label: 'Job ▾', actClass: 'soft', ...(brk ? { note: brk } : {}) });
+        return cardFor(bee, { extra: renBtn(bee) + merge, ...ASSIGN, ...(brk ? { note: brk } : {}) });
     }
 
-    // Nov 17 2026 (Craft): job chips under the card instead of a dropdown. Talent first.
-    function jobPicker(bee) {
-        const jobs = jobsFor(bee).filter(j => bee.class !== j && !Vault.jobBlock(bee, j)).sort((a, b) => (b === bee.talent) - (a === bee.talent));
-        const rest = bee.life && !bee.life.recuperate ? `<button type="button" class="hl-chip" data-setjob="recuperate" data-bee="${esc(bee.id)}">💤 Rest</button>` : '';
-        const chips = jobs.map(j => `<button type="button" class="hl-chip" data-setjob="${j}" data-bee="${esc(bee.id)}">${BEE_CLASSES[j].icon} ${esc(BEE_CLASSES[j].label)}${bee.talent === j ? ' ⭐' : ''}</button>`).join('');
-        return `<div class="hl-pick">${chips || '<small class="hl-note">No open job with room fits this bee yet.</small>'}${rest}</div>`;
+    // Nov 30 2026 (Craft; approved demo): Assign. One button on every comb row. It opens a centered pop-up
+    // that lists only what this bee can do right now (Vault.assignOptions): its job, Rest, the Cafeteria,
+    // the Play Yard, a Nursery bed. It replaces the Return, Rest, Work, Add and Job buttons and the job chips.
+    const ASSIGN = { action: 'assign', label: 'Assign' };
+    function assignPicker(beeId, done) {
+        const bee = Vault.getHiveBees().find(b => b.id === beeId);
+        if (!bee) return;
+        const L = bee.life || {};
+        const TEXT = {
+            rest: ['💤', 'Rest', 'Sleep and heal. Its job waits.'],
+            cafe: ['🍯', 'Cafeteria', 'Eat a meal. Fullness goes up.'],
+            play: ['🪀', 'Play Yard', 'A play break. Happiness goes up.'],
+            nursery: ['🛏️', 'Nursery', 'A bed to heal in.']
+        };
+        const where = L.recuperate ? 'Resting.' : Vault._onBreak(bee) ? 'Playing in the Play Yard.' : bee.class && BEE_CLASSES[bee.class] ? `Working as ${BEE_CLASSES[bee.class].label}.` : 'No job right now.';
+        const rows = Vault.assignOptions(beeId).map(o => {
+            const info = o.id === 'job' ? BEE_CLASSES[o.job] : null;
+            const t = info ? [info.icon, o.back ? `Return to ${info.label}` : info.label, o.back ? 'Back to its job now.' : `Go to work.${bee.talent === o.job ? ' Born for it ⭐' : ''}`] : TEXT[o.id];
+            return `<button type="button" class="hl-pick-row hl-as-row" data-assign="${esc(o.id)}"><span class="hl-pick-face" aria-hidden="true">${t[0]}</span><span class="hl-pick-n"><b>${esc(t[1])}</b><small>${esc(t[2])}</small></span></button>`;
+        });
+        const bg = document.createElement('div');
+        bg.className = 'hl-pick-scrim hl-as-scrim';
+        bg.innerHTML = `<div class="hl-pick" role="dialog" aria-modal="true" aria-labelledby="hl-as-t">
+            <h3 id="hl-as-t">Assign ${esc(bee.name)}</h3>
+            <p>${esc(where)}</p>
+            <div class="hl-pick-list">${rows.join('') || '<p>Nothing to assign right now.</p>'}</div>
+            <button type="button" class="hl-pick-x" data-close>Cancel</button></div>`;
+        const close = () => { bg.remove(); document.removeEventListener('keydown', esc_, true); };
+        const esc_ = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+        bg.addEventListener('click', (e) => {
+            if (e.target === bg || e.target.closest('[data-close]')) { close(); return; }
+            const pick = e.target.closest('[data-assign]');
+            if (!pick) return;
+            const r = Vault.assignBee(beeId, pick.dataset.assign);
+            if (typeof Toast !== 'undefined') Toast.show(r.text, r.ok ? 'positive' : 'negative');
+            close(); if (done) done(r);
+        });
+        document.addEventListener('keydown', esc_, true);
+        document.body.appendChild(bg);
+        const first = bg.querySelector('.hl-pick-row') || bg.querySelector('[data-close]'); if (first) first.focus();
     }
 
     function openRoom(id, opts = {}) {
@@ -458,15 +493,15 @@ function autoPanel() {
                 out += hs.map(h => {
                     const fresh = ls && ls.in === h.id && ls.job === j && Date.now() - Date.parse(ls.at) < 6 * 3600000;
                     // Nov 24 2026 (Craft; review fix): a title-locked bee resting in its spot gets Work, not Rest again.
-                    if (h.life && h.life.recuperate && typeof beeLockedJob === 'function' && beeLockedJob(h)) return WC.html(h, { job: j, action: 'return', label: 'Work', actClass: 'go', note: '💤 Resting. Its job waits for it' });
-                    return WC.html(h, { job: j, action: 'rest', label: ({ nursery: '🛏️ Heal', cafe: '🍽️ Eat', rest: 'Rest' })[Vault.beeNeed(h)], leader: lead && lead.id === h.id, effect: fresh ? '🔄 Just took over' : '' }).replace('class="wk-card', `class="wk-card${fresh ? ' wk-fresh' : ''}`);
+                    if (h.life && h.life.recuperate && typeof beeLockedJob === 'function' && beeLockedJob(h)) return WC.html(h, { job: j, ...ASSIGN, note: '💤 Resting. Its job waits for it' });
+                    return WC.html(h, { job: j, ...ASSIGN, leader: lead && lead.id === h.id, effect: fresh ? '🔄 Just took over' : '' }).replace('class="wk-card', `class="wk-card${fresh ? ' wk-fresh' : ''}`);
                 }).join('');
                 // Nov 17 2026 (Craft; approved demo): rested bees that came from this job wait here as Ready.
                 const ready = all.filter(b => Vault.beeIsReady(b) && b.life.restFrom === j);
-                out += ready.map(b => cardFor(b, { job: j, action: 'return', label: 'Work', actClass: 'go', note: '✅ Rested. Waiting for work' })).join('');
+                out += ready.map(b => cardFor(b, { job: j, ...ASSIGN, note: '✅ Rested. Waiting for work' })).join('');
                 if (hs.length >= n) return out;
                 const fits = all.filter(b => !b.class && !beeIsBrood(b) && !(b.life && (b.life.faintedAt || b.life.recuperate || b.life.nursery)) && !Vault.beeIsReady(b) && Vault.beeFitsJob(b, j)).sort((a, b) => beeJobScore(b, j) - beeJobScore(a, j));
-                if (fits.length) return out + fits.map(b => { const after = combPower([...holders, { ...b, class: j }], c.jobs); return WC.html(b, { job: j, effect: `+${after - power}%`, action: 'add', label: 'Add' }); }).join('');
+                if (fits.length) return out + fits.map(b => { const after = combPower([...holders, { ...b, class: j }], c.jobs); return WC.html(b, { job: j, effect: `+${after - power}%`, ...ASSIGN }); }).join('');
                 return out + (hs.length ? '' : '<p class="hl-note">No bee for this job yet.</p>');
             }).join('');
         } else {
@@ -519,27 +554,12 @@ function autoPanel() {
         if (!fresh) box.style.animation = 'none';
         sheet.onclick = (e) => {
             if (e.target === sheet || e.target.closest('.hl-x')) { closeRoom(); return; }
-            const chip = e.target.closest('[data-setjob]');
-            if (chip) {
-                const job = chip.dataset.setjob;
-                const r = Vault.assignBeeClass(chip.dataset.bee, job);
-                if (typeof Toast !== 'undefined') Toast.show(!r ? (Vault.lastJobError || "That bee can't do that job.") : job === 'recuperate' ? `💤 ${r.name} is resting.` : `${BEE_CLASSES[job].icon} ${r.name} is now a ${BEE_CLASSES[job].label}.`, r ? 'positive' : 'negative');
-                unlockedToast();
-                if (opts.onChange) opts.onChange();
-                openRoom(id, opts);
-                return;
-            }
+            // Nov 30 2026 (Craft): the one Assign button.
+            const as = e.target.closest('[data-wk="assign"]');
+            if (as) { assignPicker(as.dataset.bee, () => { unlockedToast(); if (opts.onChange) opts.onChange(); if (sheet) openRoom(id, opts); }); return; }
             const hb = e.target.closest('[data-hatch]');
             if (hb) { closeRoom(); AppShell.hatch(hb.dataset.hatch, () => { if (opts.onChange) opts.onChange(); }); }
         };
-        sheet.querySelectorAll('[data-wk="pick"]').forEach(btn => btn.addEventListener('click', () => {
-            const card = btn.closest('.wk-card');
-            const had = card.nextElementSibling && card.nextElementSibling.classList.contains('hl-pick');
-            sheet.querySelectorAll('.hl-pick').forEach(x => x.remove());
-            if (had) return;
-            const bee = Vault.getHiveBees().find(b => b.id === btn.dataset.bee);
-            if (bee) card.insertAdjacentHTML('afterend', jobPicker(bee));
-        }));
         sheet.querySelectorAll('.hl-job').forEach(sel => sel.addEventListener('change', () => {
             const bee = Vault.getHiveBees().find(b => b.id === sel.dataset.bee);
             const job = sel.value || null;
@@ -566,33 +586,10 @@ function autoPanel() {
             BeeName.mount(box, bee, { compact: true, onSaved: () => { if (opts.onChange) opts.onChange(); openRoom(id, opts); } });
             box.querySelector('.bn-in').focus();
         }));
-        sheet.querySelectorAll('[data-wk="return"]').forEach(btn => btn.addEventListener('click', () => {
-            const r = Vault.returnBeeToWork(btn.dataset.bee);
-            if (typeof Toast !== 'undefined') Toast.show(r ? `${BEE_CLASSES[r.class].icon} ${r.name} is back at work as a ${BEE_CLASSES[r.class].label}.` : (Vault.lastJobError || "That bee can't go back yet."), r ? 'positive' : 'negative');
-            unlockedToast();
-            if (opts.onChange) opts.onChange();
-            openRoom(id, opts);
-        }));
         sheet.querySelectorAll('[data-wk="revive"]').forEach(btn => btn.addEventListener('click', () => {
             const bee = Vault.getHiveBees().find(b => b.id === btn.dataset.bee);
             if (!bee || !opts.onBeeClick) return;
             backTo = id; closeRoom(); opts.onBeeClick(bee);
-        }));
-        sheet.querySelectorAll('[data-wk="add"], [data-wk="rest"]').forEach(btn => btn.addEventListener('click', () => {
-            const rest = btn.dataset.wk === 'rest';
-            if (rest) {   // Nov 10 2026 (Craft): Heal / Eat / Rest, by what the bee needs. Nursery first.
-                const g = Vault.sendBeeToNeed(btn.dataset.bee);
-                if (typeof Toast !== 'undefined') Toast.show(!g ? 'That bee cannot move right now.' : g.to === 'nursery' ? `🛏️ ${g.bee.name} is in a Nursery bed.` : g.to === 'cafe' ? `🍽️ ${g.bee.name} ate at the Cafeteria. ${g.note || ''}`.trim() : g.to === 'hungry' ? `🍽️ ${g.bee.name} is hungry. ${g.note || ''}`.trim() : `💤 ${g.bee.name} is recuperating. ${g.note || 'It moves to No Job when healed.'}`, g && g.to !== 'hungry' ? 'positive' : 'negative');
-                unlockedToast();
-                if (opts.onChange) opts.onChange();
-                openRoom(id, opts);
-                return;
-            }
-            const r = Vault.assignBeeClass(btn.dataset.bee, btn.dataset.job);
-            if (typeof Toast !== 'undefined') Toast.show(r ? `${BEE_CLASSES[btn.dataset.job].icon} ${r.name} is now a ${BEE_CLASSES[btn.dataset.job].label}.` : (Vault.lastJobError || "That bee can't do that job."), r ? 'positive' : 'negative');
-            unlockedToast();
-            if (opts.onChange) opts.onChange();
-            openRoom(id, opts);
         }));
         sheet.querySelectorAll('[data-card]').forEach(btn => btn.addEventListener('click', () => {
             const bee = Vault.getHiveBees().find(b => b.id === btn.dataset.card);
@@ -629,7 +626,7 @@ function autoPanel() {
             ${L.hatchOn ? `<p class="hl-trait">🥚 Still an egg in the Nursery. Hatches ${broodDaysLeft(bee, todayISO(), Vault._workers('nurse').length) <= 1 ? 'tomorrow' : 'in ' + broodDaysLeft(bee, todayISO(), Vault._workers('nurse').length) + ' days'}.</p>` : `<p class="hl-hint" style="margin:0 0 4px">${beeFeeling(bee).face} ${esc(beeFeeling(bee).why)}</p>`}
             ${vitalRow('❤️', 'Health', L.health, '#5fd38a')}
             ${vitalRow('⚡', 'Stamina', L.stamina, '#5aa9ff')}
-            ${vitalRow('🥱', 'Fatigue', L.fatigue || 0, '#ff8a3d')}
+            ${vitalRow('🥱', 'Fatigue', Math.round(100 - (L.fatigue || 0)), '#ff8a3d')   /* Nov 30 2026 (Craft): full when rested, goes down like the others */}
             ${vitalRow('🍯', 'Fullness', L.fullness, '#ffcc00')}
             ${vitalRow('😊', 'Happiness', L.happiness, '#e58fff')}
             ${LIFE.deathEnabled

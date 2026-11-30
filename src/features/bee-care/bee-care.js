@@ -38,7 +38,7 @@ function beeHTML(b) {
             <div class="bc-nm" style="color:${col}">${esc(b.name)}<span class="bc-tag">${esc(b.rarity)}</span></div>
             <div class="bc-chips">${chips}</div>
             <div class="bc-bars">
-                ${bar('❤️ Health', L.health, '#5fd38a')}${bar('⚡ Stamina', L.stamina, '#5aa9ff')}${bar('🥱 Fatigue', L.fatigue || 0, '#ff8a3d')}${bar('🍯 Fullness', L.fullness, '#ffcc00')}${bar('😊 Happy', L.happiness, '#e58fff')}
+                ${bar('❤️ Health', L.health, '#5fd38a')}${bar('⚡ Stamina', L.stamina, '#5aa9ff')}${bar('🥱 Fatigue', 100 - (L.fatigue || 0), '#ff8a3d')   /* Nov 30 2026 (Craft): full when rested, goes down like the others */}${bar('🍯 Fullness', L.fullness, '#ffcc00')}${bar('😊 Happy', L.happiness, '#e58fff')}
             </div>
             <div class="bc-job">${mood.face} ${esc(mood.label)} · ${esc(jobText(b))}</div>
             <div class="bc-acts">

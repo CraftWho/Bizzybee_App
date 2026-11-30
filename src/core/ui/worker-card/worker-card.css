@@ -7,10 +7,15 @@
 .wk-mid small { font-size: .7rem; color: #c2b48f; }
 .wk-r { color: var(--wk-c, #9e9e9e); font-weight: 700; }
 .wk-lead { color: #ffcc00; font-weight: 700; }
-.wk-bars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
-.wk-bars i { height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--c) var(--v), rgba(255, 255, 255, .08) var(--v)); }
+/* Nov 30 2026 (Craft; approved demo): five labeled stat bars. Each starts full and goes down; under 40 is red. */
+.wk-stats { display: grid; gap: 2px; margin: 2px 0; }
+.wk-stat { display: grid; grid-template-columns: 16px 58px 1fr 26px; gap: 5px; align-items: center; font: .68rem system-ui, -apple-system, "Segoe UI", sans-serif; color: #c2b48f; }
+.wk-stat i { height: 5px; border-radius: 4px; background: linear-gradient(90deg, var(--c) var(--v), #2a251b var(--v)); }
+.wk-stat b { text-align: right; font: 700 .74rem var(--font-main, monospace); color: #f1ede2; }
+.wk-stat.low b { color: #ff6b6b; }
+.wk-stat.low i { --c: #ff5a5a; }
 .wk-eff { color: #7fe08a !important; font-weight: 700; }
-.wk-act { flex: none; padding: 8px 12px; border-radius: 10px; border: 0; background: linear-gradient(#ffd84a, #e6b52c); color: #1a1000; font: 700 .74rem system-ui, sans-serif; cursor: pointer; }
+.wk-act { flex: none; padding: 8px 12px; border-radius: 10px; border: 0; background: linear-gradient(#ffd84a, #e6b52c); color: #1a1000; font: 700 .78rem var(--font-main, monospace); cursor: pointer; }
 
 /* Nov 17 2026 (Craft; approved demo): the card's color says how the bee is doing.
    Gold working, blue resting, red hungry, purple sick, orange worn out, grey fainted, green ready. */

@@ -999,6 +999,8 @@ body.hive-mind-is-entering .cf-wrap { opacity: 0; transition: opacity .3s; }
 .hl-pick-v { font: 700 .76rem var(--font-main, monospace); color: #f1ede2; white-space: nowrap; }
 .hl-pick-now { padding: 2px 8px; border-radius: 99px; background: var(--bb-accent, #ffcc00); color: #1a1000; font: 800 .66rem var(--font-main, monospace); }
 .hl-pick-x { justify-self: center; padding: 10px 22px; border-radius: 12px; border: 1px solid rgba(255, 204, 0, .28); background: #1a140b; color: #f1ede2; font: 700 .84rem var(--font-main, monospace); cursor: pointer; }
+.hl-as-scrim { z-index: 9500; }   /* Nov 30 2026 (Craft): the Assign pop-up sits over the comb sheet */
+.hl-as-row { grid-template-columns: auto 1fr; width: 100%; font: inherit; }
 .hl-swap-note { color: #c2b48f; font: .74rem/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
 /* Bee card pop-up (Nov 21 2026, Craft): reading text in the plain font; the hint sits centered on a plate, not against the edge. */
 .hive-mind-card-overlay { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
