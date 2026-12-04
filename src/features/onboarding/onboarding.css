@@ -86,6 +86,9 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webki
 .q.done .acts{display:none}
 .btn{font:inherit;font-size:.85rem;font-weight:700;border-radius:8px;padding:7px 12px;cursor:pointer;border:1px solid #6e4806;background:linear-gradient(#ffd76a,#d9a520);color:#1a1205}
 .btn.ghost{background:transparent;color:var(--bb-t-mid, #e8c25a);border-color:#6e4806}
+/* Dec 3 2026 (Craft): the shared hexagon button (global.css) draws its own dark fill, so these buttons showed dark text
+   on a dark fill and nobody could read them. Plain buttons are now solid gold with the dark text; ghost stays an outline. */
+html .btn.btn:not(.ghost){--edge:var(--bb-accent-hi,#ffd84a);--fill:var(--bb-accent,#ffcc00)}
 .btn:disabled{opacity:.4;cursor:default}
 .quote{margin:8px 0 0 30px;padding:10px 12px;border-left:3px solid var(--honey);background:rgba(0,0,0,.35);border-radius:0 8px 8px 0;font-style:italic;color:#ece8de}
 .quote small{display:block;margin-top:4px;font-style:normal;color:#a9a596}

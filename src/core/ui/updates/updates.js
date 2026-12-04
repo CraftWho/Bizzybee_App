@@ -49,6 +49,9 @@ const WHATS_NEW = [
       fixed: [
         { icon: '☁️', title: 'A second device stays quiet', text: 'A browser beside your phone loads your save once. It no longer asks the cloud again every 30 seconds.' },
         { icon: '🤖', title: 'Changes land once', text: 'A change from Claude, voice or another device can no longer be applied twice on a weak signal.' },
+        // Dec 3 2026 (Craft): invite link and onboarding buttons.
+        { icon: '✉️', title: 'Invite links ask for a password', text: 'A new person who taps their invite now sees "Pick a password". Before, they landed on a sign-in form with no way in.' },
+        { icon: '🔘', title: 'Onboarding buttons can be read', text: 'Create, Add To-Do, That\'s me and the other gold buttons in the egg story now show their words.' },
       ] },
     { id: 'w3', version: '1.0.5', date: 'Nov 2026',
       new: [

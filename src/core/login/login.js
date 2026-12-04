@@ -130,8 +130,15 @@ function finishSignedIn(user, { welcome = false } = {}) {
 // was found (the normal "returning device" path is then skipped).
 function handleAuthTokenIfPresent() {
     const params = new URLSearchParams(window.location.hash.slice(1));
-    const invite = params.get('invite_token');
-    const confirmToken = params.get('confirmation_token');
+    let invite = params.get('invite_token');
+    let confirmToken = params.get('confirmation_token');
+    // Dec 3 2026 (Craft): recovery-redirect.js runs first and holds the token here, so the Identity widget
+    // cannot take it before this screen shows. (The old way left new people on a sign-in form with no password.)
+    const held = window.BB_AUTH_TOKEN;
+    if (held && held.token) {
+        if (held.type === 'invite') invite = held.token; else confirmToken = held.token;
+        window.BB_AUTH_TOKEN = null;
+    }
     if (!invite && !confirmToken) return false;
     authToken = invite || confirmToken;
     history.replaceState(null, '', location.pathname + location.search);
