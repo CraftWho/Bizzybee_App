@@ -160,40 +160,47 @@ test('Grave Comb: once a day each Undertaker lays up to 5 week-old finished To-D
     assert.equal(v.state.todos.length, 4);                       // once a day
 });
 
-test('work boredom: 5 days straight -> 😤 and extra unhappiness; workaholics never; auto-swap sends a bored worker to a play break', async () => {
+test('work boredom is OFF (Dec 4 2026): 6 days in one job is not bored, costs no extra happiness, and auto-swap sends no one to a boredom break', async () => {
     const { v, g } = world([bee('lead', { class: 'nurse', rarity: 'Rare', life: life({}) }), bee('w', { class: 'collector', talent: 'collector', life: life({}) }), bee('s', { talent: 'collector', life: life({}) })], { autoManage: { on: true } });
     await v.init();
     Object.assign(B(v, 'w'), { class: 'collector', talent: 'collector' }); Object.assign(B(v, 's'), { class: null, talent: 'collector' });
     for (let i = 0; v.jobHolders('collector').length < v.jobSlots('collector'); i++) v.state.hive.bees.push({ ...bee('f' + i, { class: 'collector', talent: 'collector', life: life({}) }) });
     B(v, 'w').life.workFrom = daysAgo(6);
-    assert.equal(g('beeFeeling')(B(v, 'w')).face, '😤');
-    const h0 = B(v, 'w').life.happiness;
-    v._lifeHour(noon());
-    assert.ok(B(v, 'w').life.happiness < h0 - 1);                       // bored work costs extra happiness
-    const wk = { ...B(v, 'w'), life: { ...B(v, 'w').life, birthTrait: 'workaholic' } };
-    assert.notEqual(g('beeFeeling')(wk).face, '😤');
+    assert.equal(g('beeWorkBored')(B(v, 'w')), false);
+    assert.notEqual(g('beeFeeling')(B(v, 'w')).face, '😤');
     v._ensureQueen().bonus = 100000; v.purchaseStoreItem('queens-whistle');
     v._autoSwapHour();
-    assert.equal(B(v, 'w').class, null);
-    assert.equal(B(v, 'w').life.recuperate, undefined);                  // a play break, not rest
-    assert.ok(v._onBreak(B(v, 'w')));
-    assert.equal(v._autoReady(B(v, 'w')), false);                       // not put straight back to work
-    assert.equal(B(v, 's').class, 'collector');
+    assert.equal(B(v, 'w').class, 'collector');                          // still working, no boredom break
+    assert.ok(!v._onBreak(B(v, 'w')));
 });
 
-test('sim fixes: tired worker rests itself, bored worker breaks itself and returns, resting bee eats below 50, Return swaps into a full job', async () => {
+test('a bee sent to rest by hand takes its job back by itself once rested, from the most tired worker (Dec 4 2026)', async () => {
+    const { v } = world([bee('lead', { class: 'nurse', rarity: 'Rare', life: life({}) }), bee('t', { class: 'collector', talent: 'collector', life: life({}) })], { autoManage: { on: true } });
+    await v.init();
+    Object.assign(B(v, 't'), { class: 'collector', talent: 'collector' });
+    v._ensureQueen().bonus = 100000; v.purchaseStoreItem('queens-whistle');
+    for (let i = 0; v.jobHolders('collector').length < v.jobSlots('collector'); i++) v.state.hive.bees.push({ ...bee('c' + i, { class: 'collector', talent: 'collector', life: life({ stamina: 50 + i }) }) });
+    B(v, 't').life.stamina = 100;
+    v.assignBeeClass('t', 'recuperate');                                   // sent to rest by hand
+    for (let i = 0; v.jobHolders('collector').length < v.jobSlots('collector'); i++) v.state.hive.bees.push({ ...bee('d' + i, { class: 'collector', talent: 'collector', life: life({ stamina: 60 + i }) }) });
+    assert.equal(B(v, 't').class, null);
+    B(v, 't').life.stamina = 100;
+    v._autoSwapHour();
+    assert.equal(B(v, 't').class, 'collector');                            // back at work by itself
+    assert.equal(B(v, 't').life.recuperate, undefined);
+    assert.equal(v.jobHolders('collector').length, v.jobSlots('collector'));
+    const tired = v.getHiveBees().find(x => x.life.recuperate && x.life.restFrom === 'collector');
+    assert.ok(tired);                                                      // the most tired worker rests instead
+});
+
+test('sim fixes: tired worker rests itself, resting bee eats below 50, Return swaps into a full job', async () => {
     const at = noon();
     const { v } = world([bee('t', { class: 'collector', talent: 'collector', life: life({}) }), bee('b', { class: 'honeymaker', talent: 'honeymaker', life: life({}) }), bee('r', { talent: 'collector', life: life({}) })]);
     await v.init();
     Object.assign(B(v, 't'), { class: 'collector', talent: 'collector' }); Object.assign(B(v, 'b'), { class: 'honeymaker', talent: 'honeymaker' });
     B(v, 't').life.stamina = 5;
-    B(v, 'b').life.workFrom = daysAgo(6); B(v, 'b').life.happiness = 40;
     v._careHour(at, at.toLocaleDateString('sv-SE'));
     assert.equal(B(v, 't').class, null); assert.equal(B(v, 't').life.recuperate, true); assert.equal(B(v, 't').life.restFrom, 'collector');
-    assert.equal(B(v, 'b').class, null); assert.ok(B(v, 'b').life.playUntil);
-    const later = new Date(at.getTime() + 5 * 3600000);
-    v._careHour(later, later.toLocaleDateString('sv-SE'));
-    assert.equal(B(v, 'b').class, 'honeymaker');                      // back from its break
     B(v, 't').life.fullness = 45; v.state.hive.honey = 10;
     v._tendHive(at);
     assert.ok(B(v, 't').life.fullness > 45);                          // resting bee ate below 50

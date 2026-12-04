@@ -1668,6 +1668,7 @@ const BIRTH_TRAITS = {
 // tired bees, empty jobs stay empty. 0: it rests and auto stops until you earn XP again.
 const MANAGER = { feedPct: 0.05, drainPerDay: 10, slowBelow: 50, swapOnlyBelow: 25, start: 100 };
 const WORK_BORED = { days: 5, perHour: -1, breakHours: 4, breakBelow: 50 };
+const WORK_BORED_ON = false;   // Dec 4 2026 (Craft): off, see beeWorkBored
 // Nov 21 2026 (Craft): happiness counts for auto-swap too. Under the "Swap below" % a worker goes to play;
 // it comes back once happiness is up to UNHAPPY.back. Without auto-swap, a worker under UNHAPPY.self plays on its own.
 const UNHAPPY = { back: 60, self: 15, breakHours: 4 };   // Nov 21 2026 (Craft): -1/h; under 50 happiness a bored bee takes its own break
@@ -1677,6 +1678,9 @@ function beeWorkDays(bee, today = todayISO()) {
     return Math.max(0, Math.floor((Date.parse(today) - Date.parse(L.workFrom)) / 86400000));
 }
 function beeWorkBored(bee, today = todayISO()) {
+    // Dec 4 2026 (Craft): "Since each [bee] only has 1 job, being bored of that job is pointless." Work boredom is OFF:
+    // no 😤 for a long stretch in one job, no extra unhappiness, no boredom break. Set WORK_BORED_ON to bring it back.
+    if (!WORK_BORED_ON) return false;
     return !!(bee && bee.class && bee.life && bee.life.birthTrait !== 'workaholic' && beeWorkDays(bee, today) >= WORK_BORED.days);
 }
 // ---- Hour by hour (Oct 28 2026, approved demo) ----
@@ -7102,6 +7106,22 @@ Object.assign(DatabaseManager.prototype, {
             this._lifeEvent('auto', text, { beeId: pick.id });
             notes.push(text);
         }));
+        // Dec 4 2026 (Craft): "when I move a bee myself they are not captured in auto, so if I send one to rest it
+        // stays rested." A bee sent to rest by hand lost its spot to a spare at once. When it is rested (Return at) and its
+        // job is full, it now takes the job back from the most tired worker there (15+ stamina lower, so no flip-flopping).
+        // That worker rests and comes back the same way. The same swap the Assign / Return button already did by hand.
+        this._lifeBees().filter(b => !b.class && b.life && b.life.restFrom && b.life.recuperate && this._returnReady(b)).forEach(b => {
+            const j = b.life.restFrom;
+            if (!BEE_CLASSES[j] || !this.hiveOpenJobs().includes(j) || !this.beeFitsJob(b, j) || this.jobHolders(j).length < this.jobSlots(j)) return;
+            const out = this.jobHolders(j).filter(h => !beeLockedJob(h) && !this._onBreak(h)).sort((x, y) => x.life.stamina - y.life.stamina)[0];
+            if (!out || out.life.stamina > b.life.stamina - 15) return;
+            out.class = null; out.jobSince = todayISO(); delete out.life.idleSince; out.life.recuperate = true; out.life.restFrom = j;
+            delete b.life.recuperate; b.class = j; b.jobSince = todayISO(); delete b.life.idleSince; delete b.life.restFrom;
+            this.state.hive.lastSwap = { in: b.id, out: out.id, job: j, at: new Date().toISOString() };
+            const text = `🔄 ${b.name} returned from resting and took back the ${BEE_CLASSES[j].label} job. ${out.name} is resting.`;
+            this._lifeEvent('auto', text, { beeId: b.id });
+            notes.push(text);
+        });
         return notes;
     },
     _autoManageHour() {
