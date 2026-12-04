@@ -174,7 +174,7 @@ const BizzyNotify = (() => {
 
         // Start My Day: a morning prompt (skipped today if already done).
         if (P.start.on && TIME.test(P.start.time)) dayList.forEach(day => {
-            const q = S.hive && S.hive.queen;
+            const q = S.queen;   // Dec 4 2026 (Craft): the queen is state.queen, not state.hive.queen, so the reminder no longer rings after the day is reviewed
             if (day === today && q && q.reviewedOn === today) return;
             push({ key: `start:${day}`, kind: 'start', taskId: null, at: at(day, P.start.time), level: 2, sticky: false,
                 title: '🐝 Start My Day', label: 'Start My Day', note: 'See yesterday, plan today',
