@@ -205,6 +205,7 @@ function bond(instant) {
         if (!instant) { badge.classList.remove('stamp'); badge.classList.add('breathe'); }
         mode = 'bonded'; p = .55;
         $('after').classList.add('show');
+        $('eggHint').hidden = true;
         $('stage').classList.add('feeding');
         egg.setAttribute('aria-label', 'Your egg. Tap it.');
         if (!F.bonded) { F.bonded = true; save(); }
@@ -382,7 +383,7 @@ function renderLog(focus) {
         h += item({ key: 'stretch', title: 'Stretch for 3 minutes', done: D.stretch, active: !D.stretch,
             why: 'A full stretch wakes you up. It keeps you flexible and lowers your risk of injury.',
             count: running ? `<span id="stretchLeft">${fmtTime(Math.max(0, Math.ceil((T.stretchEnd - Date.now()) / 1000)))}</span>` : '',
-            acts: running ? `<button class="btn ghost" data-a="stretchStop">Stop</button>` : `<button class="btn" data-a="stretchGo">Start 3:00 timer</button>` });
+            acts: running ? `<button class="btn ghost" data-a="stretchStop">Stop</button><button class="btn ghost" data-a="stretchSkip">Skip</button>` : `<button class="btn" data-a="stretchGo">Start 3:00 timer</button>` });
     }
     if (F.unlocked && !PRACTICE) {
         h += tabGuideHTML('habits');
@@ -424,7 +425,8 @@ function renderLater(focus) {
             ? `<p class="qlog-msg"><b style="color:#ffd76a">It's ready to come out.</b> Finish learning ${stepsDone('dailies') ? 'Quests' : 'Dailies and Quests'} to let it out.</p>`
             : `<p class="qlog-msg">It has sealed itself in. It doesn't need food now. While it sleeps, learn the rest of your hive. Every step takes ${SHAVE_MINUTES} minutes off the wait.</p>
             <div class="q active"><div class="q-top"><span class="box">⏳</span><span class="qt">Hatching in</span><span class="qc" id="pupaLeft">${fmtTime(Math.max(0, Math.ceil((F.pupaEnd - Date.now()) / 1000)))}</span></div>
-            <p class="why">You can close the app - it keeps going while you're away.</p></div>`;
+            <p class="why">You can close the app - it keeps going while you're away.</p>
+            <div class="acts"><button class="btn ghost" data-a="pupaSkip">Skip the wait</button></div></div>`;
         // The one still being learned goes first.
         const dl = tabGuideHTML('dailies', 'Learn Dailies');
         const qu = unlockedTabs().includes('quests') ? tabGuideHTML('quests', 'Learn Quests') : '';
@@ -455,6 +457,9 @@ $('qlog').addEventListener('click', e => {
     else if (a === 'walkDone') finishStarter('walk');
     else if (a === 'stretchGo') startStretch();
     else if (a === 'stretchStop') { clearInterval(T.stretchT); T.stretchT = null; renderLog(); }
+    // Dec 4 2026 (Craft): a Skip button on each wait, so nobody has to sit through the timers.
+    else if (a === 'stretchSkip') { T.stretchEnd = Date.now(); }   // the running timer sees 0 and finishes the step
+    else if (a === 'pupaSkip') { F.pupaEnd = Date.now(); save(); renderLog(); }
     else if (a === 'make') openMake('good');
     else if (a === 'makeBad') openMake('bad');
     else if (a === 'plus') {
@@ -922,6 +927,7 @@ function showGift() {
     const readMs = t => Math.max(3400, t.split(/\s+/).length * 520);   // ~115 words a minute, never under 3.4s
     let i = -1, timer = null, busy = false, leaving = false;
     const next = () => {
+        if (leaving) return;
         clearTimeout(timer);
         if (i >= 0) { slides[i].classList.remove('in'); slides[i].classList.add('out'); }
         i++;
@@ -935,12 +941,17 @@ function showGift() {
             timer = setTimeout(next, FADE_IN + readMs(GIFT_SLIDES[i]) + (i === slides.length - 1 ? 1200 : 0));
         }, i === 0 ? 2000 : FADE_OUT);
     };
-    const leave = () => {
+    const leave = (fast) => {
         if (leaving) return; leaving = true;
+        clearTimeout(timer);
         F.stage = 'egg'; save();
         g.classList.add('leaving');
-        setTimeout(() => { g.hidden = true; }, reduce ? 300 : 3400);
+        if (fast) g.classList.add('fast');
+        setTimeout(() => { g.hidden = true; }, fast || reduce ? 500 : 3400);
     };
+    // Dec 4 2026 (Craft): Skip goes straight to the egg (the slides are slow on purpose, but not everyone wants them).
+    $('giftSkip').onclick = e => { e.stopPropagation(); leave(true); };
+    $('giftSkip').onkeydown = e => e.stopPropagation();
     const tap = () => { if (!busy && !leaving) next(); };
     g.addEventListener('click', tap);
     g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap(); } });

@@ -244,6 +244,16 @@ textarea.ta:focus{outline:none;border-color:var(--honey)}
 .gift-dots i.on{background:var(--bb-t-mid, #c9a64a)}
 .gift.leaving{transition:opacity 3.2s ease}
 .gift.leaving .gift-in{transition:transform 3.2s ease,opacity 2.4s ease;transform:scale(.96);opacity:0}
+/* Dec 4 2026 (Craft): Skip button on the gift note, and "Touch and hold the egg" under the egg until it bonds */
+html .gift .gift-skip.gift-skip{position:absolute;left:calc(50% - 60px);width:120px;bottom:max(24px,env(safe-area-inset-bottom))}
+.gift.leaving.fast,.gift.leaving.fast .gift-in{transition-duration:.4s}
+/* no text straight on the honeycomb (theme rules): a black box with a gold outline and a red top border */
+.egg-hint{position:fixed;left:50%;transform:translateX(-50%);white-space:nowrap;top:calc(50% + min(40vmin,232px));z-index:5;margin:0;padding:10px 18px;text-align:center;pointer-events:none;
+  background:#000;border:1px solid #6e4806;border-top:2px solid #c0392b;
+  font:600 1rem/1.3 'Courier Prime',monospace;color:var(--bb-t-hi,#e9cf7a);animation:eggHintPulse 2.4s ease-in-out infinite}
+.egg-hint[hidden]{display:none}
+@keyframes eggHintPulse{0%,100%{opacity:.55}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.egg-hint{animation:none}}
 @keyframes giftIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 
 /* ---- practice mode bar (Settings > Developer > Replay) ---- */

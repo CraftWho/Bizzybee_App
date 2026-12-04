@@ -52,6 +52,8 @@ const WHATS_NEW = [
         // Dec 3 2026 (Craft): invite link and onboarding buttons.
         { icon: '✉️', title: 'Invite links ask for a password', text: 'A new person who taps their invite now sees "Pick a password". Before, they landed on a sign-in form with no way in.' },
         { icon: '🔘', title: 'Onboarding buttons can be read', text: 'Create, Add To-Do, That\'s me and the other gold buttons in the egg story now show their words.' },
+        // Dec 4 2026 (Craft): skip buttons in the egg story.
+        { icon: '⏭️', title: 'Skip in the egg story', text: 'The opening note, the 3:00 stretch timer and the sealed-cell wait each have a Skip button. The egg now says "Touch and hold the egg".' },
       ] },
     { id: 'w3', version: '1.0.5', date: 'Nov 2026',
       new: [
