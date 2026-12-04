@@ -44,6 +44,7 @@ function cleanQuest(o) {
     if (url && /^https?:\/\//i.test(url)) { out.sourceUrl = url; const sl = str(o.sourceLabel, 120); if (sl) out.sourceLabel = sl; }
     return out;
 }
+const DAY = /^\d{4}-\d{2}-\d{2}$/;   // Dec 4 2026 (Craft)
 export function cleanOp(o) {
     if (!o || typeof o !== 'object' || !OPS.includes(o.op)) return null;
     const kind = o.op === 'habit' ? 'habit' : o.kind;
@@ -51,6 +52,7 @@ export function cleanOp(o) {
     if (kind === 'quest') return o.op === 'add' ? cleanQuest(o) : null;
     const out = { op: o.op, kind };
     for (const k of ['id', 'label', 'notes', 'difficulty', 'dueDate', 'questId', 'questTitle']) { const v = str(o[k], k === 'notes' ? 2000 : 200); if (v) out[k] = v; }
+    if (out.dueDate && !DAY.test(out.dueDate)) delete out.dueDate;   // Dec 4 2026 (Craft): a due date is YYYY-MM-DD or nothing
     if (o.op === 'add' && kind === 'quest-task') {
         if (!out.label || (!out.questId && !out.questTitle)) return null;   // a new task must say which quest it joins
         const mod = str(o.module, 120); if (mod) out.module = mod;
@@ -59,7 +61,7 @@ export function cleanOp(o) {
     if (o.op === 'habit') out.dir = o.dir === '-' || o.dir === 'down' ? '-' : '+';
     if (o.op === 'update' && o.fields && typeof o.fields === 'object') {
         out.fields = {};
-        for (const k of ['label', 'notes', 'difficulty', 'dueDate']) { const v = str(o.fields[k], k === 'notes' ? 2000 : 200); if (v !== undefined) out.fields[k] = v; }
+        for (const k of ['label', 'notes', 'difficulty', 'dueDate']) { const v = str(o.fields[k], k === 'notes' ? 2000 : 200); if (v === undefined || (k === 'dueDate' && v && !DAY.test(v))) continue; out.fields[k] = v; }
         if (o.fields.minutes != null && Number.isFinite(Number(o.fields.minutes))) out.fields.minutes = Math.max(1, Math.min(600, Math.round(Number(o.fields.minutes))));
     }
     if (!out.id && !out.label) return null;

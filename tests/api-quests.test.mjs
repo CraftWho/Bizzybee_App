@@ -187,3 +187,12 @@ test('tool: the key is never read from a command line or kept in the project', (
     assert.doesNotMatch(src, /flags\.key|--key/);
     assert.match(src, /process\.env\.APPDATA/);
 });
+
+// Dec 4 2026 (Craft): a due date from Claude is YYYY-MM-DD or nothing (any text used to be accepted).
+test('cleanOp drops a due date that is not YYYY-MM-DD', async () => {
+    const { cleanOp } = await import('../netlify/lib/inbox.mjs');
+    assert.equal(cleanOp({ op: 'add', kind: 'todo', label: 'x', dueDate: '2026-12-09' }).dueDate, '2026-12-09');
+    assert.equal(cleanOp({ op: 'add', kind: 'todo', label: 'x', dueDate: 'next tuesday' }).dueDate, undefined);
+    assert.equal('dueDate' in cleanOp({ op: 'update', kind: 'todo', id: 'a', fields: { dueDate: 'soon' } }).fields, false);
+    assert.equal(cleanOp({ op: 'update', kind: 'todo', id: 'a', fields: { dueDate: '2026-12-09' } }).fields.dueDate, '2026-12-09');
+});
