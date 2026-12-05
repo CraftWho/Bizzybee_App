@@ -6574,7 +6574,8 @@ class DatabaseManager {
     // (the egg was restarted), it takes the gender and name just chosen -
     // before 2026-10-11 it kept the old one, so a Queen hatch on a save
     // that once had a King still showed the King.
-    completeOnboarding({ royal, name } = {}) {
+    // Dec 4 2026 (Craft): starters:false = the "Been here before" skip, which adds no starter habits.
+    completeOnboarding({ royal, name, starters = true } = {}) {
         if (!this.state || !this.state.onboarding) return null;
         const kind = royal === 'king' ? 'king' : 'queen';
         const label = kind === 'king' ? 'King' : 'Queen';
@@ -6602,7 +6603,7 @@ class DatabaseManager {
             });
         }
         if (!this.state.habits) this.state.habits = [];
-        ONBOARDING_STARTER_HABITS.forEach((h, i) => {
+        if (starters) ONBOARDING_STARTER_HABITS.forEach((h, i) => {
             if (this.state.habits.some(x => x.label === h.label)) return;
             this.state.habits.push({
                 id: `habit-starter-${i}-${Date.now()}`,

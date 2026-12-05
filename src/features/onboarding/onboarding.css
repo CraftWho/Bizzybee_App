@@ -206,6 +206,7 @@ textarea.ta:focus{outline:none;border-color:var(--honey)}
 .gender{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .gender button{font:inherit;font-size:1.1rem;font-weight:700;padding:18px 10px;border-radius:12px;cursor:pointer;background:#0b0b0c;color:#ece8de;border:1px solid #3a3326}
 .gender button span{display:block;font-size:1.8rem;margin-bottom:4px;color:var(--bb-t-mid, #ffd700)}
+.gender button[aria-pressed=true]{border-color:var(--bb-t-hi,#ffd76a);box-shadow:0 0 18px rgba(255,215,0,.35)}
 .gender button:hover,.gender button:focus-visible{border-color:var(--bb-t-mid, #ffd700);box-shadow:0 0 18px rgba(255,215,0,.25);outline:none}
 
 /* modal sheets: Habits intro + make your own */
@@ -254,6 +255,10 @@ html .gift .gift-skip.gift-skip{position:absolute;left:calc(50% - 60px);width:12
 .egg-hint[hidden]{display:none}
 @keyframes eggHintPulse{0%,100%{opacity:.55}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.egg-hint{animation:none}}
+/* Dec 4 2026 (Craft): "Been here before?" - a small black pill with a gold outline, above the gift note so it can be used from the first screen */
+.been-here{position:fixed;top:calc(max(10px,env(safe-area-inset-top)) + 36px);left:10px;z-index:55;padding:6px 10px;border-radius:999px;background:#000;border:1px solid #6e4806;border-top:2px solid #c0392b;color:var(--bb-t-mid,#e8c25a);font:700 .72rem 'Courier Prime',monospace;letter-spacing:.02em;cursor:pointer}
+.been-here[hidden]{display:none}
+.bh-err{color:#ff8a80;min-height:1.2em;margin:6px 0 0;font-size:.85rem}
 @keyframes giftIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 
 /* ---- practice mode bar (Settings > Developer > Replay) ---- */

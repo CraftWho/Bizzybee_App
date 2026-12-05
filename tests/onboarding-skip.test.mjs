@@ -25,3 +25,22 @@ test('the egg says "Touch and hold the egg" until it bonds', () => {
     assert.match(html, /id="eggHint"[^>]*>Touch and hold the egg</);
     assert.match(js, /\$\('eggHint'\)\.hidden = true/);
 });
+
+// Dec 4 2026 (Craft): "Been here before?" skips the whole egg story; Save and Delete can sit at the bottom.
+test('Been here before: asks name and male/female, adds no starter habits, closes the gift note', () => {
+    assert.match(html, /id="beenHere"/);
+    assert.match(js, /\$\('beenHere'\)\.onclick = beenHere/);
+    assert.match(js, /Please type your name\./);
+    assert.match(js, /Please pick male or female\./);
+    assert.match(js, /S\.finish\(bhRoyal, bee, \{ starters: false \}\)/);
+    assert.match(js, /if \(giftLeave\) giftLeave\(true\)/);
+    assert.match(read('../src/core/db.js'), /completeOnboarding\(\{ royal, name, starters = true \}/);
+});
+
+test('Save and Delete at the bottom: a setting, applied before paint, with a bottom bar in the form CSS', () => {
+    assert.match(read('../src/core/app.js'), /data-formbtn="\$\{h\}"/);
+    assert.match(read('../src/core/boot.js'), /bizzybee_formbtn[\s\S]*dataset\.formbtn = 'bottom'/);
+    const css = read('../src/core/ui/task-form/task-form.css');
+    assert.match(css, /html\[data-formbtn="bottom"\][^{]*\.hf-act\s*\{[^}]*position: fixed/);
+    assert.match(css, /data-formbtn="bottom"\]\[data-hand="right"\]/);   // Save follows the thumb
+});

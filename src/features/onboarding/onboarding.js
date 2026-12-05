@@ -80,7 +80,7 @@ function makeStore() {
             },
             completeTodo: id => { const t = Vault.getTodos().find(x => x.id === id); if (t && !t.completed) Vault.toggleTodoComplete(id); },
             setChecklist: (id, checklist) => Vault.updateTodo(id, { checklist }),
-            finish: (royal, name) => Vault.completeOnboarding({ royal, name })
+            finish: (royal, name, opts) => Vault.completeOnboarding({ royal, name, ...(opts || {}) })
         };
     }
     const mem = { habits: [], todos: [] };
@@ -801,6 +801,7 @@ function chooseRoyal() {
 }
 // The bee rises as a silhouette against a sunrise (no crown yet).
 function hatch(kind, instant) {
+    $('beenHere').hidden = true;   // too late to skip once it has hatched
     if (F.stage === 'ready') { F.stage = 'hatched'; F.royal = kind; F.revealed = false; save(); }
     egg.classList.remove('ready'); egg.classList.add('cellmode');
     $('after').classList.add('noenergy');
@@ -846,6 +847,7 @@ function reveal() {
     setTimeout(showCard, 5800);
 }
 function showCrowned() {   // restoring after the reveal
+    $('beenHere').hidden = true;
     const r = $('royal'); r.innerHTML = royalStack(F.royal); r.className = 'royal out crowned';
     $('sunrise').classList.add('up'); aura.classList.add('gold'); aura.style.opacity = .9; aura.style.transform = 'translate(-50%,-50%) scale(.85)';
 }
@@ -865,6 +867,36 @@ function finish() {
     try { localStorage.setItem('bb_starter_skills', 'new'); } catch {}   // Home asks "What are you working on?"
     location.href = '../home/home.html';
 }
+
+// ---- "Been here before?" (Dec 4 2026, Craft): skip the whole egg story ----
+// Nothing is rewarded or taught here. It only asks what the app cannot work without: your name and whether the
+// hive's leader is a King or a Queen (its name is optional). Then the hive opens with no starter habits.
+let bhRoyal = null;
+function beenHere() {
+    if (giftLeave) giftLeave(true);   // the opening note would sit on top of the pop-up
+    bhRoyal = null;
+    story(`<h2>Been here before?</h2><p>We will skip the egg and the lessons. Two quick questions first.</p>
+        <input type="text" id="bhName" maxlength="30" placeholder="What should we call you?" autocomplete="given-name">
+        <p>Is your hive's leader male or female?</p>
+        <div class="gender"><button type="button" data-s="bhKing" aria-pressed="false"><span>♂</span>Male</button><button type="button" data-s="bhQueen" aria-pressed="false"><span>♀</span>Female</button></div>
+        <input type="text" id="bhBee" maxlength="24" placeholder="Name your leader (optional)" autocomplete="off" style="margin-top:10px">
+        <p class="bh-err" id="bhErr" role="alert"></p>
+        <div class="row2"><button type="button" class="btn ghost" data-s="close">Not now</button><button type="button" class="btn" data-s="bhGo">Skip to my hive</button></div>`, false);
+}
+function beenHereGo() {
+    const name = ($('bhName').value || '').trim(), bee = ($('bhBee').value || '').trim();
+    const err = $('bhErr');
+    if (!name) { err.textContent = 'Please type your name.'; $('bhName').focus(); return; }
+    if (!bhRoyal) { err.textContent = 'Please pick male or female.'; return; }
+    clearInterval(T.pupaT); clearInterval(T.stretchT);
+    if (PRACTICE) { location.href = '../settings/settings.html'; return; }
+    Vault.setDisplayName(name);
+    F.askedName = true;
+    S.finish(bhRoyal, bee, { starters: false });
+    try { localStorage.setItem('bb_starter_skills', 'new'); } catch {}   // Home asks "What are you working on?"
+    location.href = '../home/home.html';
+}
+$('beenHere').onclick = beenHere;
 
 // ---- your name (asked once, right after the bond) ----
 function askPlayerName() {
@@ -897,6 +929,8 @@ $('story').addEventListener('click', e => {
     else if (a === 'queen' || a === 'king') { $('story').hidden = true; hatch(a, false); }
     else if (a === 'named') { F.name = ($('royalName').value || '').trim(); reveal(); }
     else if (a === 'done') finish();
+    else if (a === 'bhKing' || a === 'bhQueen') { bhRoyal = a === 'bhKing' ? 'king' : 'queen'; $('storyCard').querySelectorAll('.gender button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.s === a))); }
+    else if (a === 'bhGo') beenHereGo();
     else if (a === 'me') savePlayerName();
 });
 $('story').addEventListener('keydown', e => {
@@ -917,6 +951,7 @@ const GIFT_SLIDES = [
     'A gift, to you.',
     'Care for it, and it will care for you.'
 ];
+let giftLeave = null;   // the open gift note's leave(), so "Been here before?" can close it
 function showGift() {
     const g = $('gift'), box = $('giftSlides');
     g.hidden = false; g.focus();
@@ -950,6 +985,7 @@ function showGift() {
         setTimeout(() => { g.hidden = true; }, fast || reduce ? 500 : 3400);
     };
     // Dec 4 2026 (Craft): Skip goes straight to the egg (the slides are slow on purpose, but not everyone wants them).
+    giftLeave = leave;
     $('giftSkip').onclick = e => { e.stopPropagation(); leave(true); };
     $('giftSkip').onkeydown = e => e.stopPropagation();
     const tap = () => { if (!busy && !leaving) next(); };
