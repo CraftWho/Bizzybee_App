@@ -616,6 +616,10 @@ button:hover {
     --dock-h: 68px;
 }
 
+/* Dec 4 2026 (Craft): the Netlify sign-in box (Settings > cloud account, the "signed out" warning) opened BEHIND the top
+   bar (z-index 900), so the email and password fields were hidden. Keep it above everything. */
+#netlify-identity-widget { z-index: 2147483000 !important; }
+
 .app-head {
     position: sticky;
     top: 0;
