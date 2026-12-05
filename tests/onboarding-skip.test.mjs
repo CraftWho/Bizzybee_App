@@ -44,3 +44,13 @@ test('Save and Delete at the bottom: a setting, applied before paint, with a bot
     assert.match(css, /html\[data-formbtn="bottom"\][^{]*\.hf-act\s*\{[^}]*position: fixed/);
     assert.match(css, /data-formbtn="bottom"\]\[data-hand="right"\]/);   // Save follows the thumb
 });
+
+// Dec 5 2026 (Craft): with the right hand on, <html data-hand="right"> matched closest('[data-hand]') for every click in the
+// Look & feel card, so the Save and Delete setting (and the presets, fonts and colors) could not be changed.
+test('Look & feel card: hand and form-button clicks only match buttons, never the <html> attributes', () => {
+    const app = read('../src/core/app.js');
+    assert.match(app, /e\.target\.closest\('button\[data-hand\]'\)/);
+    assert.match(app, /e\.target\.closest\('button\[data-formbtn\]'\)/);
+    assert.doesNotMatch(app, /e\.target\.closest\('\[data-hand\]'\)/);
+    assert.doesNotMatch(app, /e\.target\.closest\('\[data-formbtn\]'\)/);
+});

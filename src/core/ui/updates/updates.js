@@ -58,6 +58,8 @@ const WHATS_NEW = [
         { icon: '⏰', title: 'Start My Day reminder', text: 'The reminder no longer rings after you already reviewed your day.' },
         // Dec 4 2026 (Craft): eggs waiting sit under the incubator.
         { icon: '🥚', title: 'Eggs waiting, right under the incubator', text: 'In the Egg Incubator the eggs you can put inside now show straight under the machine, so you do not scroll past the step stats first.' },
+        // Dec 5 2026 (Craft): Look & feel with the right hand on.
+        { icon: '✋', title: 'Look & feel works with the right hand on', text: 'With Buttons on: Right, the choices below it (Save and Delete at, presets, fonts, colors) did nothing when tapped. They work now.' },
         // Dec 5 2026 (Craft): update check and sign-in box fixes.
         { icon: '🛠️', title: 'Updates can finish again', text: 'The "File check failed" update error on the phone is fixed: the site no longer rewrites page links after it is built, so every downloaded file matches. The sign-in box also opens above the top bar now.' },
         // Dec 4 2026 (Craft): Save and Delete at the bottom, Been here before.

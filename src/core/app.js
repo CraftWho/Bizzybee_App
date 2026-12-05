@@ -352,10 +352,11 @@ const Appearance = {
             const s = e.target.closest('.look-sw');
             if (s) { const def = { title: this.TITLES[0], text: this.TEXTS[0], para: this.PARAS[0] }[s.dataset.k]; this.set({ [s.dataset.k]: s.dataset.v === def ? null : s.dataset.v }); render(); return; }
             // Nov 2 2026 (Craft): left or right hand (boot.js applies it on every page).
-            const hd = e.target.closest('[data-hand]');
+            // Dec 5 2026 (Craft): button[...] only. With the right hand on, <html data-hand="right"> matched closest('[data-hand]') for EVERY click in this card, so nothing below it could be changed.
+            const hd = e.target.closest('button[data-hand]');
             if (hd) { const right = hd.dataset.hand === 'right'; try { localStorage.setItem('bizzybee_hand', right ? 'right' : 'left'); } catch { /* storage off */ } if (right) document.documentElement.dataset.hand = 'right'; else delete document.documentElement.dataset.hand; render(); return; }
             // Dec 4 2026 (Craft): Save and Delete at the top or bottom of the create / edit forms (boot.js applies it on every page).
-            const fb = e.target.closest('[data-formbtn]');
+            const fb = e.target.closest('button[data-formbtn]');
             if (fb) { const bottom = fb.dataset.formbtn === 'bottom'; try { localStorage.setItem('bizzybee_formbtn', bottom ? 'bottom' : 'top'); } catch { /* storage off */ } if (bottom) document.documentElement.dataset.formbtn = 'bottom'; else delete document.documentElement.dataset.formbtn; render(); return; }
             const pr = e.target.closest('[data-preset]');
             if (pr) { const p = this.PRESETS.find(x => x.id === pr.dataset.preset); this.set(null); if (p && Object.keys(p.set).length) this.set(p.set); render(); return; }
