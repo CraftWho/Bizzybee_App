@@ -56,6 +56,8 @@ const WHATS_NEW = [
         { icon: '🐝', title: 'No more job boredom', text: 'A bee only has one job, so getting bored of it made no sense. Bees no longer get bored after 5 days at work.' },
         { icon: '🔄', title: 'Rested bees come back', text: 'A bee you send to rest now goes back to its job by itself once it is rested, taking the place of the most tired worker there.' },
         { icon: '⏰', title: 'Start My Day reminder', text: 'The reminder no longer rings after you already reviewed your day.' },
+        // Dec 4 2026 (Craft): eggs waiting sit under the incubator.
+        { icon: '🥚', title: 'Eggs waiting, right under the incubator', text: 'In the Egg Incubator the eggs you can put inside now show straight under the machine, so you do not scroll past the step stats first.' },
         // Dec 4 2026 (Craft): Save and Delete at the bottom, Been here before.
         { icon: '💾', title: 'Save and Delete at the bottom', text: 'New choice in Settings › Look & feel: put Save and Delete at the top (as before) or in a bar at the bottom of the create and edit screens. Save follows your Left or Right hand setting.' },
         // Dec 4 2026 (Craft): Been here before.
