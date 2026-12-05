@@ -222,3 +222,25 @@ body.habit-form-page, body.task-form-page { padding-bottom: 0; }
 .tf-phone-btn:active { transform: scale(.97); }
 .tf-phone-btn:disabled { opacity: .4; cursor: not-allowed; transform: none; }
 .tf-phone-hint { margin-top: 6px; }
+
+/* Dec 4 2026 (Craft): Settings > Look & feel > "Save and Delete at": Top (the default) or Bottom. Bottom puts the two buttons
+   in a black bar at the foot of the screen, Save on your thumb's side (the same left / right hand setting as the check boxes).
+   Black box, gold outline, red top border; Courier Prime on buttons (theme rules). boot.js sets html[data-formbtn]. */
+html[data-formbtn="bottom"] :is(body.habit-form-page, body.task-form-page) .hf { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+html[data-formbtn="bottom"] :is(body.habit-form-page, body.task-form-page) .hf::after {
+    content: ""; position: fixed; left: 0; right: 0; bottom: 0; z-index: 59; pointer-events: none;
+    height: calc(70px + env(safe-area-inset-bottom)); background: #000; border-top: 1px solid #6e4806;
+}
+html[data-formbtn="bottom"] :is(body.habit-form-page, body.task-form-page) .hf-act {
+    position: fixed; z-index: 60; bottom: calc(10px + env(safe-area-inset-bottom)); height: 48px; width: calc(50% - 18px); max-width: 300px;
+    background: #000; color: var(--bb-t-hi, #e9cf7a); border: 1px solid #6e4806; border-top: 2px solid #c0392b; border-radius: 6px;
+    font: 700 .95rem 'Courier Prime', monospace; letter-spacing: .06em;
+}
+html[data-formbtn="bottom"] :is(body.habit-form-page, body.task-form-page) .hf-act:hover { background: #14100a; }
+html[data-formbtn="bottom"] :is(body.habit-form-page, body.task-form-page) .hf-act.armed { background: #3a0f0a; }
+html[data-formbtn="bottom"] :is(body.habit-form-page, body.task-form-page) #hf-save { left: 12px; }
+html[data-formbtn="bottom"] :is(body.habit-form-page, body.task-form-page) #hf-delete { right: 12px; }
+html[data-formbtn="bottom"][data-hand="right"] :is(body.habit-form-page, body.task-form-page) #hf-save { left: auto; right: 12px; }
+html[data-formbtn="bottom"][data-hand="right"] :is(body.habit-form-page, body.task-form-page) #hf-delete { right: auto; left: 12px; }
+/* a new item has no Delete: Save takes the whole bar */
+html[data-formbtn="bottom"] :is(body.habit-form-page, body.task-form-page) #hf-delete[hidden] + #hf-save { width: calc(100% - 24px); max-width: none; left: 12px; right: 12px; }

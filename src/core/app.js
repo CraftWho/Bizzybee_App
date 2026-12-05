@@ -329,6 +329,8 @@ const Appearance = {
             host.innerHTML = `
                 <div class="row"><span class="hx">✋</span><span class="mid"><b>Buttons on</b><small>Check boxes, + and − follow your thumb</small></span></div>
                 <div class="look-presets look-hand">${['left', 'right'].map(h => `<button type="button" class="look-preset" data-hand="${h}" aria-pressed="${(document.documentElement.dataset.hand || 'left') === h}">${h === 'left' ? '👈 Left' : 'Right 👉'}</button>`).join('')}</div>
+                <div class="row"><span class="hx">💾</span><span class="mid"><b>Save and Delete at</b><small>On the create and edit forms</small></span></div>
+                <div class="look-presets look-formbtn">${['top', 'bottom'].map(h => `<button type="button" class="look-preset" data-formbtn="${h}" aria-pressed="${(document.documentElement.dataset.formbtn || 'top') === h}">${h === 'top' ? '⬆️ Top' : '⬇️ Bottom'}</button>`).join('')}</div>
                 <div class="row"><span class="hx">⚡</span><span class="mid"><b>Quick presets</b><small>One tap. Fine-tune below.</small></span></div>
                 <div class="look-presets">${this.PRESETS.map(p => `<button type="button" class="look-preset" data-preset="${p.id}" aria-pressed="${now === p.id}"><span aria-hidden="true">${p.icon}</span>${p.label}</button>`).join('')}</div>
                 <div class="row"><span class="hx">🔤</span><span class="mid"><b>Font</b><small>For reading text. Titles keep the hive look.</small></span></div>
@@ -352,6 +354,9 @@ const Appearance = {
             // Nov 2 2026 (Craft): left or right hand (boot.js applies it on every page).
             const hd = e.target.closest('[data-hand]');
             if (hd) { const right = hd.dataset.hand === 'right'; try { localStorage.setItem('bizzybee_hand', right ? 'right' : 'left'); } catch { /* storage off */ } if (right) document.documentElement.dataset.hand = 'right'; else delete document.documentElement.dataset.hand; render(); return; }
+            // Dec 4 2026 (Craft): Save and Delete at the top or bottom of the create / edit forms (boot.js applies it on every page).
+            const fb = e.target.closest('[data-formbtn]');
+            if (fb) { const bottom = fb.dataset.formbtn === 'bottom'; try { localStorage.setItem('bizzybee_formbtn', bottom ? 'bottom' : 'top'); } catch { /* storage off */ } if (bottom) document.documentElement.dataset.formbtn = 'bottom'; else delete document.documentElement.dataset.formbtn; render(); return; }
             const pr = e.target.closest('[data-preset]');
             if (pr) { const p = this.PRESETS.find(x => x.id === pr.dataset.preset); this.set(null); if (p && Object.keys(p.set).length) this.set(p.set); render(); return; }
             const fo = e.target.closest('[data-font]');

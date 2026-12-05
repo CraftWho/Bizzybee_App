@@ -387,7 +387,7 @@ body.st-in-group .stv2 > .st-list, body.st-in-group #dev-section, body.st-in-gro
 .stv2 .look-fonts .look-preset { font-size: .82rem; padding: 12px 4px; }
 
 /* Nov 2 2026 (Craft): left / right hand */
-.stv2 .look-hand { grid-template-columns: repeat(2, 1fr); }
+.stv2 .look-hand, .stv2 .look-formbtn { grid-template-columns: repeat(2, 1fr); }   /* Dec 4 2026 (Craft): look-formbtn */
 
 /* Nov 20 2026 (Craft): Saves & backups. */
 .sv-now { display: grid; gap: 4px; padding: 14px 16px 6px; }

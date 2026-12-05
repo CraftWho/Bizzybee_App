@@ -20,6 +20,8 @@
     window.BB_PERSONAL = false;
     // Nov 2 2026 (Craft): left or right hand, before the page paints (Settings › Look & feel).
     try { if (localStorage.getItem('bizzybee_hand') === 'right') document.documentElement.dataset.hand = 'right'; } catch (e) { /* storage off */ }
+    // Dec 4 2026 (Craft): where Save and Delete sit on the create / edit forms: top (default) or bottom (Settings › Look & feel).
+    try { if (localStorage.getItem('bizzybee_formbtn') === 'bottom') document.documentElement.dataset.formbtn = 'bottom'; } catch (e) { /* storage off */ }
     window.BB_SITE = appCopy ? 'https://bizzybeee.netlify.app' : '';
     if (appCopy) { try { localStorage.setItem('netlifySiteURL', window.BB_SITE); } catch (e) { /* storage off */ } }
     const me = document.currentScript;
