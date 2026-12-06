@@ -63,6 +63,14 @@ export function cleanOp(o) {
         out.fields = {};
         for (const k of ['label', 'notes', 'difficulty', 'dueDate']) { const v = str(o.fields[k], k === 'notes' ? 2000 : 200); if (v === undefined || (k === 'dueDate' && v && !DAY.test(v))) continue; out.fields[k] = v; }
         if (o.fields.minutes != null && Number.isFinite(Number(o.fields.minutes))) out.fields.minutes = Math.max(1, Math.min(600, Math.round(Number(o.fields.minutes))));
+        // Dec 5 2026 (Craft): EDIT A QUEST TASK. It may change its name, difficulty, minutes and part (module). It must say which
+        // quest it is in, so two quests with a task of the same name can never be mixed up. A quest task has no notes or due date.
+        if (kind === 'quest-task') {
+            delete out.fields.notes; delete out.fields.dueDate;
+            const mod = str(o.fields.module, 120); if (mod !== undefined) out.fields.module = mod;
+            if (!out.questId && !out.questTitle) return null;
+            if (!Object.keys(out.fields).length) return null;   // nothing to change
+        }
     }
     if (!out.id && !out.label) return null;
     return out;

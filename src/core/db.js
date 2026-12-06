@@ -3029,10 +3029,32 @@ class DatabaseManager {
                         ok = !why;
                     } else if (o.op === 'update') {
                         const f = o.fields || {};
-                        const cur = { label: hit.label, notes: hit.notes, difficulty: hit.difficulty, minutes: hit.minutes, xp: hit.xp };
+                        const src0 = o.kind === 'quest-task' ? hit.t : hit;   // Dec 5 2026 (Craft): a quest task sits inside { q, t }
+                        const cur = { label: src0.label || src0.title, notes: src0.notes, difficulty: src0.difficulty, minutes: src0.minutes, xp: src0.xp };
                         const next = { ...cur, ...('label' in f ? { label: f.label } : {}), ...('notes' in f ? { notes: f.notes } : {}), ...('difficulty' in f ? { difficulty: DIFF[norm(f.difficulty)] || cur.difficulty } : {}), ...('minutes' in f ? { minutes: f.minutes } : {}) };
                         next.xp = xpForMinutes(next.minutes || 15, next.difficulty);
-                        if (o.kind === 'daily') this.updateDailyTask(hit.id, { ...hit, ...next });
+                        // Dec 5 2026 (Craft): EDIT A QUEST TASK (Claude API), through the quest form's own updateTask. A new name that
+                        // another task of the same quest already has is refused. A part (module) change moves it beside that part's tasks.
+                        if (o.kind === 'quest-task') {
+                            const q = hit.q, t = hit.t;
+                            if (!o.questId && !o.questTitle) why = 'Say which quest the task is in';
+                            else if ('label' in f && norm(f.label) !== norm(t.label || t.title) && (q.tasks || []).some(x => x !== t && norm(x.label || x.title) === norm(f.label))) why = 'That quest already has a task with that name';
+                            else if (!('label' in f) && !('difficulty' in f) && !('minutes' in f) && !('module' in f)) why = 'Nothing to change';
+                            else {
+                                if (!('label' in f) || !String(f.label || '').trim()) delete next.label;
+                                this.updateTask(q.id, t.id, { ...(next.label ? { label: next.label } : {}), ...(('difficulty' in f) ? { difficulty: next.difficulty } : {}), ...(('minutes' in f) ? { minutes: next.minutes } : {}), ...(('difficulty' in f || 'minutes' in f) ? { xp: next.xp } : {}) });   // a rename alone keeps its XP
+                                if ('module' in f) {
+                                    const mod = String(f.module || '').trim().slice(0, 120) || null;
+                                    if (mod) t.module = mod; else delete t.module;
+                                    if (mod && t.module === mod) {
+                                        const list = q.tasks, from = list.indexOf(t); let at = -1;
+                                        list.forEach((x, i) => { if (x !== t && norm(x.module) === norm(mod)) at = i; });
+                                        if (at >= 0) { list.splice(from, 1); list.splice(at > from ? at : at + 1, 0, t); }
+                                    }
+                                }
+                            }
+                        }
+                        else if (o.kind === 'daily') this.updateDailyTask(hit.id, { ...hit, ...next });
                         else if (o.kind === 'todo') this.updateTodo(hit.id, { ...hit, ...next, ...('dueDate' in f ? { dueDate: f.dueDate } : {}) });
                         else if (o.kind === 'habit') this.updateHabit(hit.id, { ...hit, ...next });
                         else why = 'Not editable here';

@@ -10,6 +10,8 @@
 // Nov 26 2026 (Craft): quests too (the shapes are in ../lib/inbox.mjs):
 //      { op: 'add', kind: 'quest', label, objective?, category?, deadline?, focus?, tasks: [{ label, minutes?, difficulty?, module? }] }
 //      { op: 'add', kind: 'quest-task', questId | questTitle, label, minutes?, difficulty?, module? }
+// Dec 5 2026 (Craft): edit an existing quest task (it must name its quest):
+//      { op: 'update', kind: 'quest-task', questId | questTitle, id | label, fields: { label?, minutes?, difficulty?, module? } }
 import { randomUUID } from 'node:crypto';
 import { json, readLatest, plain } from '../lib/cloud-store.mjs';
 import { keys, hashKey, validKey, cleanOp, addToInbox, readInbox } from '../lib/inbox.mjs';
