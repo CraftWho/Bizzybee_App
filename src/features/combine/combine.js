@@ -1,6 +1,6 @@
 // Combine page (Nov 2026, Craft; approved demo). Two real cards, a strip of
 // partners, and the full-screen combine effect (GachaFX.combine) on the merge.
-// ?a=<beeId> starts with that bee in the first slot (Bee Care's Combine button).
+// ?a=<beeId> starts with that bee in the first slot (the Combine button on a bee in Hive Life).
 const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const STATS = [['hp', 'HP'], ['offense', 'ATK'], ['defense', 'DEF'], ['speed', 'SPD'], ['power', 'PWR']];
 let pickA = null, pickB = null, armed = false, armT = null, busy = false;

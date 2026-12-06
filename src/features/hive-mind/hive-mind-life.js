@@ -640,6 +640,8 @@ function autoPanel() {
                 ${((Vault.getItems() || {})['wake-tonic'] || 0) > 0 ? '<button type="button" class="hl-btn" data-act="revive-tonic">Use a Wake-up Tonic</button>' : ''}
                 <small>You have ${drops} Honey Drops. It also wakes up by itself after ${LIFE.wakeDays} days, or sooner with a Nurse.</small></div>` : ''}
             ${LIFE.deathEnabled && !L.royalJelly && !L.faintedAt ? `<div class="hl-actions">${jelly > 0 ? `<button type="button" class="hl-btn" data-act="jelly">👑 Give Royal Jelly (${jelly})</button>` : `<button type="button" class="hl-btn" data-act="craft"${drops < LIFE.jellyCost ? ' disabled' : ''}>👑 Make Royal Jelly · 🍯 ×${LIFE.jellyCost}</button>`}</div>` : ''}
+            ${(() => { const n = !L.faintedAt && typeof beeNeeds === 'function' ? beeNeeds(bee) : []; return n.length ? `<p class="hl-trait">⚠️ Needs: ${n.map(x => esc(x.need)).join(' · ')}. Tap Assign on its comb row.</p>` : ''; })()   /* Dec 5 2026 (Craft): Bee Care is gone; what a bee needs shows here */}
+            ${bee.rarity !== 'Royal' && !L.faintedAt ? `<div class="hl-actions"><a class="hl-btn" href="../combine/combine.html?a=${encodeURIComponent(bee.id)}">🧬 Combine</a></div>` : ''   /* Dec 5 2026 (Craft): Combine moved here from Bee Care */}
             <p class="hl-hint">Finishing tasks feeds your bees. A good daily streak makes them happy.</p>
         </div>`;
         host.querySelectorAll('[data-act]').forEach(btn => btn.addEventListener('click', (e) => {

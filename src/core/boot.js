@@ -42,7 +42,7 @@
         const d = devDay ? new Date(devDay + 'T12:00:00') : new Date();
         const auto = (d.getMonth() === 9 && d.getDate() === 31) ? 'halloween'
             : (d.getMonth() === 10 && d.getDay() === 4 && d.getDate() >= 22 && d.getDate() <= 28) ? 'thanksgiving'
-            : (d.getMonth() === 11 && (d.getDate() === 24 || d.getDate() === 25)) ? 'christmas' : 'bee';   // Nov 29 2026 (Craft): Christmas
+            : (d.getMonth() === 11 && d.getDate() >= 11 && d.getDate() <= 25) ? 'christmas' : 'bee';   // Nov 29 2026 (Craft): Christmas; Dec 5 2026 (Craft): from 2 weeks before, Dec 11 to 25
         const skin = pick === 'auto' ? auto : pick;
         if (skin && skin !== 'bee') document.documentElement.dataset.skin = skin;
         // Nov 29 2026 (Craft): BizzyBee White (the quick version). Holiday looks follow it.

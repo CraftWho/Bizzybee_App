@@ -1655,7 +1655,7 @@ const BIRTH_TRAITS = {
     'swift-wings': { label: 'Swift Wings', text: 'Foraging finds 10% more' },
     'iron-shell': { label: 'Iron Shell', text: '+10 raid defense' },
     'long-lived': { label: 'Long-Lived', text: 'Lives 25% longer' },
-    'workaholic': { label: 'Workaholic', text: 'Never gets bored of working' }   // Nov 21 2026 (Craft)
+    'workaholic': { label: 'Tireless', text: 'Gets tired 25% slower while working' }   // Nov 21 2026 (Craft); Dec 5 2026 (Craft): was 'never bored' (boredom is off). The id stays so saved bees keep it.
 };
 // Nov 21 2026 (Craft; approved): WORK BOREDOM. A bee that works 5 days straight gets bored of its job: it loses
 // 1.5 extra happiness an hour while working (😤). A break of 4 daytime hours off work (Play Yard or Rest Comb)
@@ -7297,7 +7297,7 @@ Object.assign(DatabaseManager.prototype, {
                 L.stamina = clampVital(L.stamina + r[0] * (relentless ? 0.75 : 1) * rareX, true);
                 L.fullness = clampVital(L.fullness + r[1] * hungerX * rareX, true);
                 L.happiness = clampVital(L.happiness + r[2], true);
-                L.fatigue = clampVital(L.fatigue + r[3] * beeFatigueFactor(b) * (water ? 0.75 : 1) * (relentless ? 0.6 : 1), true);
+                L.fatigue = clampVital(L.fatigue + r[3] * beeFatigueFactor(b) * (water ? 0.75 : 1) * (relentless ? 0.6 : 1) * (L.birthTrait === 'workaholic' ? 0.75 : 1), true);   // Dec 5 2026 (Craft): Tireless trait
                 if (L.fullness >= 50) L.health = clampVital(L.health + 0.2, true);
                 if (L.fatigue >= 100) {
                     L.restUntil = shiftISODate(day, LIFE.restDays);

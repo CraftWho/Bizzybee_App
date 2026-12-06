@@ -29,6 +29,9 @@ test('themes: Halloween on Oct 31, Thanksgiving on the 4th Thursday of November,
     assert.equal(on('2026-11-27'), 'bee');            // the day after
     assert.equal(on('2026-11-28'), 'bee');
     assert.equal(on('2026-07-04'), 'bee');
+    assert.equal(on('2026-12-10'), 'bee');   // Dec 5 2026 (Craft): Christmas starts 2 weeks before, Dec 11
+    assert.equal(on('2026-12-11'), 'christmas');
+    assert.equal(on('2026-12-18'), 'christmas');
     assert.equal(on('2026-12-24'), 'christmas');   // Nov 29 2026 (Craft)
     assert.equal(on('2026-12-25'), 'christmas');
     assert.equal(on('2026-12-26'), 'bee');
@@ -66,7 +69,7 @@ test('themes: the start-up code in boot.js picks the same holiday days', () => {
     const boot = readFileSync(new URL('../src/core/boot.js', import.meta.url), 'utf8');
     assert.match(boot, /d\.getMonth\(\) === 10 && d\.getDay\(\) === 4 && d\.getDate\(\) >= 22 && d\.getDate\(\) <= 28\) \? 'thanksgiving'/);
     assert.match(boot, /d\.getMonth\(\) === 9 && d\.getDate\(\) === 31\) \? 'halloween'/);
-    assert.match(boot, /d\.getMonth\(\) === 11 && \(d\.getDate\(\) === 24 \|\| d\.getDate\(\) === 25\)\) \? 'christmas'/);
+    assert.match(boot, /d\.getMonth\(\) === 11 && d\.getDate\(\) >= 11 && d\.getDate\(\) <= 25\) \? 'christmas'/);   // Dec 5 2026 (Craft): Dec 11 to 25
     assert.match(boot, /bizzybee_theme_mode'\) === 'white'\) document\.documentElement\.dataset\.mode = 'white'/);
 });
 

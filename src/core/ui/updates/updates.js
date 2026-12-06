@@ -31,6 +31,9 @@ const WHATS_NEW = [
         { icon: '⬅️', title: 'Back goes back one page', text: 'After you save or cancel a form, back no longer opens the form again. The phone\'s back key and the ← button now agree.' },
         { icon: '🗑️', title: 'Delete a backup', text: 'Each backup, the safety copy and each cloud backup has a Delete button. It asks first.', href: 'features/settings/settings.html' },
         // Nov 26 2026 (Craft): the Claude API adds quests and quest tasks.
+        // Dec 5 2026 (Craft): Bee Care is gone; Tireless trait; Christmas starts Dec 11.
+        { icon: '🐝', title: 'Bee Care moved into Hive Life', text: 'Need help now opens Hive Life. Tap a bee there to see what it needs and to Combine it. Assign fixes it.', href: 'features/hive-mind/hive-mind.html?view=life' },
+        { icon: '✨', title: 'Workaholic is now Tireless', text: 'Bees with this trait get tired 25% slower while they work.', href: 'features/hive-mind/hive-mind.html?view=life' },
         // Dec 5 2026 (Craft): Claude can edit a quest task you already have.
         { icon: '✏️', title: 'Claude can edit your quest tasks', text: 'Claude can rename a quest task, change its time or difficulty, or move it to another part. Logged and undoable.', href: 'features/quests/quests.html' },
         { icon: '🗺️', title: 'Claude can add quests', text: 'Ask Claude for a quest and it lands on your phone with every task. It can add a task to a quest you have too. Logged and undoable.', href: 'features/quests/quests.html' },
@@ -38,7 +41,7 @@ const WHATS_NEW = [
         { icon: '🛡️', title: 'Your level is protected', text: 'An older copy can no longer replace a save with more progress by mistake. BizzyBee shows both levels and asks first.', href: 'features/settings/settings.html' },
         // Nov 28 2026 (Craft): raids come a little more often (raidChance in db.js).
         { icon: '🐝', title: 'Assign, and five stat bars', text: 'Every bee in a comb has one Assign button: its job, Rest, Cafeteria, Play Yard or a Nursery bed, only what it can do. Each bee shows Health, Stamina, Fatigue, Fullness and Happiness. Every bar starts full and goes down.', href: 'features/hive-mind/hive-mind.html' },   // Nov 30 2026 (Craft)
-        { icon: '🎄', title: 'Christmas look and BizzyBee White', text: 'A Christmas look turns on by itself on Dec 24 and 25. BizzyBee White is a quick light version of the app: pick it in Themes. Some icons look different in it.', href: 'features/themes/themes.html' },   // Nov 29 2026 (Craft)
+        { icon: '🎄', title: 'Christmas look and BizzyBee White', text: 'A Christmas look turns on by itself from Dec 11 to 25, two weeks before Christmas. BizzyBee White is a quick light version of the app: pick it in Themes. Some icons look different in it.', href: 'features/themes/themes.html' },   // Nov 29 2026 (Craft)
         { icon: '🦃', title: 'Thanksgiving look and a clearer Themes page', text: 'A Thanksgiving look turns on by itself on the 4th Thursday of November. Themes now has one switch for holiday looks, and a Look button to see each one.', href: 'features/themes/themes.html' },   // Nov 28 2026 (Craft)
         { icon: '🏆', title: 'Guide achievements', text: 'Read the Guide and finish tutorials to earn coins, Pollen, tickets and a new title. Press Claim on the Guide page.', href: 'features/guide/guide.html' },   // Nov 28 2026 (Craft)
         { icon: '🔴', title: 'Red dots that matter', text: 'Tickets no longer light the menu dot. It now lights for a skill reward, a Guide achievement to claim, the daily bonus, a bee that needs help, a raid, an egg ready to hatch or an update.' },   // Nov 28 2026 (Craft)

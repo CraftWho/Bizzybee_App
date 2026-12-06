@@ -182,7 +182,7 @@ function renderBeeHelp() {
         if (last && last.line === line && Date.now() - last.at < 30 * 60000) { showTip(); return; }
         sessionStorage.setItem('bizzybee_eve_help', JSON.stringify({ line, at: Date.now() }));
     } catch { /* storage off: show it */ }
-    royalSays(line, 'tap to check on them', () => { location.href = '../bee-care/bee-care.html'; });
+    royalSays(line, 'tap to check on them', () => { location.href = '../hive-mind/hive-mind.html?view=life'; });
 }
 // Eve (your Queen) or Adam (your King) pops up in the corner with one line for 5 seconds.
 function royalSays(line, small, onTap, onShown) {

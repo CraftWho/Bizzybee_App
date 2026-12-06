@@ -3,7 +3,7 @@
 // Nov 28 2026 (Craft: "The Auto looks outdated, and says halloween. We forgot to make one for
 // Thanksgiving. the 2 current themes are literally the same"): the look is BizzyBee Black, and
 // "Holiday looks" is a switch. Saved as before: 'auto' = holiday looks on, 'bee' = off.
-// Holidays: Halloween (Oct 31), Thanksgiving (4th Thursday of November) and Christmas (Dec 24 and 25),
+// Holidays: Halloween (Oct 31), Thanksgiving (4th Thursday of November) and Christmas (Dec 11 to 25, two weeks before; Dec 5 2026, Craft),
 // by your local day.
 // Nov 29 2026 (Craft: "a quick version"): BizzyBee White. It is the same app with every colour flipped
 // by one CSS filter (themes.css, html[data-mode="white"]), not a hand-made light look, so some icons
@@ -19,8 +19,8 @@ const Themes = (() => {
         { id: 'halloween', icon: '🎃', label: 'Halloween', note: 'Pumpkin, slime, cobwebs and bats', colors: ['#ff7a1a', '#8fe33a', '#f3ead8'], bg: ['#22102e', '#0a0510'], seasonal: true, when: 'Oct 31' },
         // Nov 28 2026 (Craft): Thanksgiving, by itself on the 4th Thursday of November.
         { id: 'thanksgiving', icon: '🦃', label: 'Thanksgiving', note: 'Harvest orange and cranberry, with falling leaves', colors: ['#e8912a', '#9b2d20', '#f5ead6'], bg: ['#26160b', '#0d0704'], seasonal: true, when: '4th Thursday of November' },
-        // Nov 29 2026 (Craft): Christmas, by itself on Dec 24 and 25.
-        { id: 'christmas', icon: '🎄', label: 'Christmas', note: 'Pine green and berry red, with falling snow', colors: ['#3fbf7f', '#d42a2a', '#f4f7f2'], bg: ['#10261a', '#050d08'], seasonal: true, when: 'Dec 24 and 25' },
+        // Nov 29 2026 (Craft): Christmas, by itself from Dec 11 to 25 (two weeks before Christmas).
+        { id: 'christmas', icon: '🎄', label: 'Christmas', note: 'Pine green and berry red, with falling snow', colors: ['#3fbf7f', '#d42a2a', '#f4f7f2'], bg: ['#10261a', '#050d08'], seasonal: true, when: 'Dec 11 to 25' },
     ];
     const get = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
     const put = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* storage off */ } };
@@ -28,7 +28,7 @@ const Themes = (() => {
     // Which holiday a day is ('halloween', 'thanksgiving') or null.
     const holidayOf = (d) => d.getMonth() === 9 && d.getDate() === 31 ? 'halloween'
         : d.getMonth() === 10 && d.getDay() === 4 && d.getDate() >= 22 && d.getDate() <= 28 ? 'thanksgiving'
-        : d.getMonth() === 11 && (d.getDate() === 24 || d.getDate() === 25) ? 'christmas' : null;
+        : d.getMonth() === 11 && d.getDate() >= 11 && d.getDate() <= 25 ? 'christmas' : null;   // Dec 5 2026 (Craft): from 2 weeks before Christmas, Dec 11 to 25
     const seasonal = () => holidayOf(today()) || 'bee';
     // The next holiday look from today: { id, icon, label, date }.
     function nextHoliday() {

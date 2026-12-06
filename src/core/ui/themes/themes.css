@@ -70,7 +70,7 @@
 @keyframes bbLeafFall { to { transform: translate(var(--dx, 0), 108vh) rotate(var(--rot, 180deg)); } }
 @media (prefers-reduced-motion: reduce) { .bb-leaves { display: none; } }
 
-/* ---------- 🎄 Christmas (Nov 29 2026, Craft): Dec 24 and 25 ---------- */
+/* ---------- 🎄 Christmas (Nov 29 2026, Craft): Dec 11 to 25 (Dec 5 2026: two weeks before) ---------- */
 :root[data-skin="christmas"] {
     --bb-accent: #3fbf7f;  --bb-accent-rgb: 63, 191, 127;
     --bb-accent-hi: #7ddba8;  --bb-accent-lo: #2a9a62;  --bb-accent-ink: #04140b;
