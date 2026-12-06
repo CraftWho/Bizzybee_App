@@ -65,6 +65,11 @@ function renderTotal() {
 }
 
 // Time pill + difficulty pill on each task row.
+function datePill(item) {
+    // Dec 5 2026 (Craft): each task can have its own finish-by day. A date box sits invisibly on top of the pill, so a tap opens the phone's own picker.
+    const label = item.deadline ? new Date(item.deadline + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
+    return `<label class="cq-date${item.deadline ? ' on' : ''}" aria-label="${item.deadline ? 'Finish by ' + label + '. Tap to change.' : 'Finish by a day. Tap to set.'}">📅${label ? ' ' + label : ''}<input type="date" value="${item.deadline || ''}" aria-hidden="true" tabindex="-1"></label>`;
+}
 function difficultyPill(item) {
     const s = HABIT_DIFFICULTY_STYLE[item.difficulty] || HABIT_DIFFICULTY_STYLE.Easy;
     const m = rowMinutes(item);
@@ -91,6 +96,7 @@ function loadExisting(quest) {
         difficulty: QUEST_DIFFICULTY_TIERS.some(x => x.level === t.difficulty) ? t.difficulty : 'Easy',
         xp: Number(t.xp) || tierFor(t.difficulty).xp,
         minutes: Number(t.minutes) > 0 ? Number(t.minutes) : null,
+        deadline: t.deadline || null,   // Dec 5 2026 (Craft)
         historyXP: t.historyXP || 0,
         completed: !!t.completed,
         existing: true
@@ -147,7 +153,7 @@ function saveQuest() {
         objective: document.getElementById('quest-objective-input').value.trim(),
         category,
         source: url ? { label: document.getElementById('cq-source-label').value.trim(), url } : null,
-        tasks: tasks.map(i => ({ id: i.existing ? i.id : null, label: i.text, difficulty: i.difficulty, xp: rowXP(i), minutes: i.minutes || null, module: i.module || null })),
+        tasks: tasks.map(i => ({ id: i.existing ? i.id : null, label: i.text, difficulty: i.difficulty, xp: rowXP(i), minutes: i.minutes || null, deadline: i.deadline || null, module: i.module || null })),
         tags: (addTagFromInput(), questTags),
         makeActive: document.getElementById('cq-focus').checked,
         deadline: document.getElementById('cq-deadline').value || null   // Nov 1 2026 (Craft)
@@ -166,7 +172,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     taskEditor = TaskForm.checklist(document.getElementById('cq-tasks'), document.getElementById('cq-task-add'), {
         placeholder: 'Task',
         newItem: () => ({ difficulty: 'Easy', xp: tierFor('Easy').xp }),
-        extraHTML: difficultyPill,
+        extraHTML: (item) => datePill(item) + difficultyPill(item),
         onExtra: (item, el) => {
             if (el && el.dataset.extra === 'time') {
                 const i = QUEST_TIME_STEPS.indexOf(item.minutes || null);
@@ -179,6 +185,16 @@ document.addEventListener('DOMContentLoaded', async () => {
             setTimeout(renderTotal, 0);
             return true;
         }
+    });
+
+    // Dec 5 2026 (Craft): the date box inside a task's date pill. Picking (or clearing) a day sets that task's own finish-by day.
+    document.getElementById('cq-tasks').addEventListener('change', (event) => {
+        const box = event.target.closest('.cq-date input');
+        if (!box) return;
+        const item = taskEditor.all().find(i => i.id === box.closest('.df-cl-row').dataset.id);
+        if (!item) return;
+        item.deadline = box.value || null;
+        taskEditor.set(taskEditor.all());
     });
 
     editingQuestId = new URLSearchParams(window.location.search).get('id');

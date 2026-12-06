@@ -584,6 +584,7 @@ const DICTIONARY_STARTER_TERMS = [
     { name: 'WordPress', category: 'WordPress', definition: 'A CMS platform used for building and customizing client sites.' }
 ];
 
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;   // Dec 5 2026 (Craft): a YYYY-MM-DD day
 // Whether a daily is actually due on a given YYYY-MM-DD date, per its own
 // `repeats` schedule. 'daily' (the default, and what every daily task made
 // before this scheduling system existed backfills to - see
@@ -2985,7 +2986,7 @@ class DatabaseManager {
                     // name, or a second task with the same name in that quest, is refused: a repeated send makes no doubles.
                     else if (o.kind === 'quest') {
                         const row = (t) => { const d = DIFF[norm(t && t.difficulty)] || 'Easy', m = Number(t && t.minutes) > 0 ? Number(t.minutes) : 15;
-                            return { id: null, label: String((t && t.label) || '').trim().slice(0, 200), difficulty: d, minutes: m, xp: xpForMinutes(m, d), module: t && t.module ? String(t.module).trim().slice(0, 120) : null, link: t && /^https?:\/\//i.test(String(t.link || '')) ? String(t.link).trim().slice(0, 500) : null }; };
+                            return { id: null, label: String((t && t.label) || '').trim().slice(0, 200), difficulty: d, minutes: m, xp: xpForMinutes(m, d), module: t && t.module ? String(t.module).trim().slice(0, 120) : null, link: t && /^https?:\/\//i.test(String(t.link || '')) ? String(t.link).trim().slice(0, 500) : null, deadline: t && DAY_RE.test(String(t.deadline || '')) ? t.deadline : null }; };
                         const rows = (Array.isArray(o.tasks) ? o.tasks : []).slice(0, 100).map(row).filter(r => r.label);
                         if ((this.state.quests || []).some(q => norm(q.title || q.name) === norm(base.label))) why = 'A quest with that name already exists';
                         else if (!rows.length) why = 'A quest needs at least one task';
@@ -3010,7 +3011,7 @@ class DatabaseManager {
                         else if ((q.tasks || []).some(t => norm(t.label || t.title) === norm(base.label))) why = 'That quest already has a task with that name';
                         else {
                             const mod = o.module ? String(o.module).trim().slice(0, 120) : null;
-                            const task = { id: `${q.id.toLowerCase()}-t${Date.now()}-${(q.tasks || []).length}`, label: base.label, ...(mod ? { module: mod } : {}), minutes, xp: base.xp, completed: false, dateCompleted: null, link: o.link || null, difficulty: diff };
+                            const task = { id: `${q.id.toLowerCase()}-t${Date.now()}-${(q.tasks || []).length}`, label: base.label, ...(mod ? { module: mod } : {}), minutes, xp: base.xp, completed: false, dateCompleted: null, link: o.link || null, difficulty: diff, ...(o.deadline ? { deadline: o.deadline } : {}) };
                             // Beside the other tasks of its part when the part exists, else at the end.
                             const list = q.tasks || (q.tasks = []);
                             let at = -1; if (mod) list.forEach((t, i) => { if (norm(t.module) === norm(mod)) at = i; });
@@ -3053,11 +3054,12 @@ class DatabaseManager {
                             const q = hit.q, t = hit.t;
                             if (!o.questId && !o.questTitle) why = 'Say which quest the task is in';
                             else if ('label' in f && norm(f.label) !== norm(t.label || t.title) && (q.tasks || []).some(x => x !== t && norm(x.label || x.title) === norm(f.label))) why = 'That quest already has a task with that name';
-                            else if (!('label' in f) && !('difficulty' in f) && !('minutes' in f) && !('module' in f) && !('link' in f)) why = 'Nothing to change';
+                            else if (!('label' in f) && !('difficulty' in f) && !('minutes' in f) && !('module' in f) && !('link' in f) && !('deadline' in f)) why = 'Nothing to change';
                             else {
                                 if (!('label' in f) || !String(f.label || '').trim()) delete next.label;
                                 this.updateTask(q.id, t.id, { ...(next.label ? { label: next.label } : {}), ...(('difficulty' in f) ? { difficulty: next.difficulty } : {}), ...(('minutes' in f) ? { minutes: next.minutes } : {}), ...(('difficulty' in f || 'minutes' in f) ? { xp: next.xp } : {}) });   // a rename alone keeps its XP
                                 if ('link' in f) t.link = f.link || null;   // Dec 5 2026 (Craft): a task's link ('' clears it)
+                                if ('deadline' in f) { if (f.deadline) t.deadline = f.deadline; else delete t.deadline; }   // Dec 5 2026 (Craft): its finish-by day ('' clears it)
                                 if ('module' in f) {
                                     const mod = String(f.module || '').trim().slice(0, 120) || null;
                                     if (mod) t.module = mod; else delete t.module;
@@ -4183,6 +4185,8 @@ class DatabaseManager {
             const module = row.module || null;
             if (prev) {
                 const next = { ...prev, label: row.label, difficulty: row.difficulty || null, minutes, xp: Number(row.xp) || 0, module };
+                // Dec 5 2026 (Craft): a task's own finish-by date (YYYY-MM-DD). A row that says nothing keeps what it had.
+                if ('deadline' in row) { if (DAY_RE.test(String(row.deadline || ''))) next.deadline = row.deadline; else delete next.deadline; }
                 if (!module || module !== prev.module) delete next.section;   // moved chapter: drop the old sub-chapter
                 if (!module) delete next.module;
                 return next;
@@ -4196,7 +4200,8 @@ class DatabaseManager {
                 completed: false,
                 dateCompleted: null,
                 link: null,
-                difficulty: row.difficulty || null
+                difficulty: row.difficulty || null,
+                ...(DAY_RE.test(String(row.deadline || '')) ? { deadline: row.deadline } : {})   // Dec 5 2026 (Craft)
             };
         });
         this._refreshTaskXP();

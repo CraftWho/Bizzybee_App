@@ -149,3 +149,43 @@ test('server: the summary shows tags, steps, repeats, reminders, reset counter a
     assert.deepEqual(s.dailies[0].tags, ['t']); assert.deepEqual(s.dailies[0].checklist, [{ text: 'a', done: true }]); assert.deepEqual(s.dailies[0].reminders, ['07:00']);
     assert.equal(s.dailies[0].repeats.type, 'daily'); assert.equal(s.habits[0].resetCounter, 'weekly'); assert.equal(s.quests[0].tasks[0].link, 'https://x.com');
 });
+
+// ---- a quest task's own deadline (Dec 5 2026, Craft) ----
+test('server: a task deadline is a day, only on quest tasks; empty clears it', () => {
+    assert.equal(cleanOp({ op: 'add', kind: 'quest-task', questTitle: 'Q', label: 'L', deadline: '2026-12-20' }).deadline, '2026-12-20');
+    assert.equal(cleanOp({ op: 'add', kind: 'quest-task', questTitle: 'Q', label: 'L', deadline: 'soon' }), null);
+    assert.equal(cleanOp({ op: 'add', kind: 'todo', label: 'L', deadline: '2026-12-20' }), null, 'a To-Do has dueDate, not deadline');
+    assert.equal(cleanOp({ op: 'update', kind: 'quest-task', questTitle: 'Q', label: 'L', fields: { deadline: '' } }).fields.deadline, '');
+    assert.equal(cleanOp({ op: 'add', kind: 'quest', label: 'Q', deadline: '2027-01-31', tasks: [{ label: 'a', deadline: '2026-12-20' }, { label: 'b' }] }).tasks[0].deadline, '2026-12-20');
+    assert.equal(cleanOp({ op: 'add', kind: 'quest', label: 'Q', tasks: [{ label: 'a', deadline: '12/20' }] }), null);
+});
+test('phone: task deadlines on a new quest, a new task, an edit and a clear (the quest keeps its own deadline)', async () => {
+    const V = await phone();
+    const [r] = V.applyOps([cleanOp({ op: 'add', kind: 'quest', label: 'Cook', deadline: '2027-01-31', tasks: [{ label: 'a', deadline: '2026-12-20' }, { label: 'b' }] })], { src: 'claude' });
+    assert.equal(r.ok, true, r.why);
+    const q = V.state.quests[0];
+    assert.equal(q.deadline, '2027-01-31'); assert.equal(q.tasks[0].deadline, '2026-12-20'); assert.equal(q.tasks[1].deadline, undefined);
+    V.applyOps([cleanOp({ op: 'add', kind: 'quest-task', questTitle: 'Cook', label: 'c', deadline: '2026-12-22' })], { src: 'claude' });
+    assert.equal(q.tasks[2].deadline, '2026-12-22');
+    V.applyOps([cleanOp({ op: 'update', kind: 'quest-task', questTitle: 'Cook', label: 'b', fields: { deadline: '2026-12-25' } })], { src: 'claude' });
+    assert.equal(q.tasks[1].deadline, '2026-12-25');
+    V.applyOps([cleanOp({ op: 'update', kind: 'quest-task', questTitle: 'Cook', label: 'b', fields: { deadline: '' } })], { src: 'claude' });
+    assert.equal(q.tasks[1].deadline, undefined);
+});
+test('phone: the quest form keeps a task deadline, and a row that does not mention it keeps what it had', async () => {
+    const V = await phone(Q());
+    const q = V.state.quests[0];
+    V.saveQuestForm('Q1', { title: q.title, category: 'main', tasks: q.tasks.map((t, i) => ({ id: t.id, label: t.label, difficulty: t.difficulty, xp: t.xp, minutes: t.minutes, module: t.module, ...(i === 0 ? { deadline: '2026-12-30' } : {}) })) });
+    assert.equal(V.state.quests[0].tasks[0].deadline, '2026-12-30');
+    V.saveQuestForm('Q1', { title: q.title, category: 'main', tasks: V.state.quests[0].tasks.map(t => ({ id: t.id, label: t.label, difficulty: t.difficulty, xp: t.xp, minutes: t.minutes, module: t.module })) });
+    assert.equal(V.state.quests[0].tasks[0].deadline, '2026-12-30', 'no deadline key: unchanged');
+    V.saveQuestForm('Q1', { title: q.title, category: 'main', tasks: V.state.quests[0].tasks.map(t => ({ id: t.id, label: t.label, difficulty: t.difficulty, xp: t.xp, minutes: t.minutes, module: t.module, deadline: null })) });
+    assert.equal(V.state.quests[0].tasks[0].deadline, undefined, 'deadline: null clears it');
+});
+test('app: the task form has a date pill and the task row shows the finish-by day', () => {
+    const form = readFileSync(new URL('../src/features/quests/create-quest.js', import.meta.url), 'utf8');
+    assert.match(form, /deadline: i\.deadline \|\| null/);
+    assert.match(form, /extraHTML: \(item\) => datePill\(item\) \+ difficultyPill\(item\)/);
+    const row = readFileSync(new URL('../src/features/quests/quest-common.js', import.meta.url), 'utf8');
+    assert.match(row, /qt-due\$\{task\.deadline < todayISO\(\) \? ' late' : ''\}/);
+});

@@ -138,6 +138,8 @@ const QuestUI = {
         if (!compact && (task.durSec || task.minutes)) meta.push(`<span class="qt-dur">⏱ ${this.fmtDur(task.durSec || task.minutes * 60)}</span>`);
         if (!compact && task.ghosts) meta.push(this.ghostsHTML(task.ghostsDone || 0, task.ghosts));
         if (!compact && task.difficulty) meta.unshift(`<span class="qt-diff">${this.esc(task.difficulty)}</span>`);
+        // Dec 5 2026 (Craft): a task's own finish-by day. Red once it has passed and the task is still open.
+        if (task.deadline && !task.completed) meta.push(`<span class="qt-due${task.deadline < todayISO() ? ' late' : ''}">📅 ${this.esc(this.shortDate(task.deadline))}${task.deadline < todayISO() ? ' · overdue' : ''}</span>`);
         if (!compact && task.completed && task.dateCompleted) meta.push(`<span class="qt-when">✓ ${this.esc(this.shortDate(task.dateCompleted))}</span>`);
         return `<li class="qt dr-row hand-row${task.completed ? ' done' : ''}" data-task-id="${this.esc(task.id)}" style="--dc:${s.color};--dk:${s.ink}">
             ${TaskRow.checkButton(task, !!task.completed)}

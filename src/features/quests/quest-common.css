@@ -98,3 +98,7 @@ button.qa-open:hover { transform: none; box-shadow: none; background: color-mix(
 .qt-ghosts svg { width: 100%; height: 100%; fill: #4a4232; display: block; }
 .qt-ghosts i.on svg { fill: #3ddc84; }
 .qt-ghosts b { margin-left: 3px; color: #c2b48f; }
+
+/* Dec 5 2026 (Craft): a task's own finish-by day. Red when it has passed and the task is still open. */
+.qt-due { color: #ffcc00; font-weight: 600; }
+.qt-due.late { color: #ff7a7a; }

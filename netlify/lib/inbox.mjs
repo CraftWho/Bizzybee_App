@@ -33,6 +33,7 @@ function cleanQuest(o) {
         const m = mins(t.minutes); if (m) row.minutes = m;
         for (const k of ['difficulty', 'module']) { const v = str(t[k], 120); if (v) row[k] = v; }
         if (t.link !== undefined) { if (!webLink(t.link)) return null; row.link = t.link.trim(); }   // Dec 5 2026 (Craft)
+        if (t.deadline !== undefined) { if (typeof t.deadline !== 'string' || !DAY.test(t.deadline)) return null; row.deadline = t.deadline; }   // Dec 5 2026 (Craft): its own finish-by day
         tasks.push(row);
     }
     if (!tasks.length) return null;   // a quest is finished one task at a time: it needs at least one
@@ -56,6 +57,7 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 //   dueTime: 'HH:MM'                               To-Dos (with a dueDate)
 //   resetCounter: 'daily'|'weekly'|'monthly'       Habits
 //   link: 'https://...'                            quest tasks ('' clears it)
+//   deadline: 'YYYY-MM-DD'                         quest tasks: the day THAT task should be done by ('' clears it)
 // A value that is the wrong shape REFUSES the whole change (so a bad schedule is never half-applied).
 export const MAX_CHECKLIST = 50, MAX_REMINDERS = 5, MAX_TAGS = 20;
 const webLink = (v) => typeof v === 'string' && /^https?:\/\/\S+$/i.test(v.trim()) && v.trim().length <= 500;
@@ -63,7 +65,7 @@ function cleanExtras(src, kind, out) {
     const has = (k) => src[k] !== undefined;
     const only = (k, kinds) => !has(k) || kinds.includes(kind);
     if (!only('checklist', ['daily', 'todo']) || !only('reminders', ['daily', 'todo']) || !only('repeats', ['daily']) || !only('startDate', ['daily'])
-        || !only('dueTime', ['todo']) || !only('resetCounter', ['habit']) || !only('link', ['quest-task']) || !only('tags', ['daily', 'todo', 'habit'])) return false;
+        || !only('dueTime', ['todo']) || !only('resetCounter', ['habit']) || !only('link', ['quest-task']) || !only('deadline', ['quest-task']) || !only('tags', ['daily', 'todo', 'habit'])) return false;
     if (has('tags')) {
         if (!Array.isArray(src.tags)) return false;
         out.tags = [...new Set(src.tags.map(t => str(String(t), 40)).filter(Boolean).map(t => t.replace(/^#+/, '')).filter(Boolean))].slice(0, MAX_TAGS);
@@ -97,6 +99,7 @@ function cleanExtras(src, kind, out) {
     if (has('startDate')) { if (typeof src.startDate !== 'string' || !DAY.test(src.startDate)) return false; out.startDate = src.startDate; }
     if (has('dueTime')) { if (src.dueTime !== '' && !(typeof src.dueTime === 'string' && TIME.test(src.dueTime))) return false; out.dueTime = src.dueTime; }
     if (has('resetCounter')) { if (!['daily', 'weekly', 'monthly'].includes(src.resetCounter)) return false; out.resetCounter = src.resetCounter; }
+    if (has('deadline')) { if (src.deadline !== '' && !(typeof src.deadline === 'string' && DAY.test(src.deadline))) return false; out.deadline = src.deadline; }   // Dec 5 2026 (Craft): a quest task's finish-by day ('' clears it)
     if (has('link')) { if (src.link !== '' && !webLink(src.link)) return false; out.link = src.link.trim(); }
     return true;
 }

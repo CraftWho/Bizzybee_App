@@ -39,6 +39,26 @@
     white-space: nowrap;
 }
 .cq-time small { font-weight: 500; opacity: .6; }
+/* Date pill (Dec 5 2026, Craft): a task's own finish-by day. The date box sits on top of the pill, see-through, so a tap opens the picker. */
+.hf label.cq-date {
+    position: relative;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-right: 6px;
+    padding: 6px 9px;
+    border: 1px solid color-mix(in srgb, var(--hf-text) 35%, transparent);
+    border-radius: 999px;
+    background: #1d1810;
+    color: var(--hf-text);
+    font: 600 .76rem var(--hf-sans);
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+}
+.hf label.cq-date.on { border-color: #ffcc00; color: #ffcc00; }
+.cq-date input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 
 .cq-gap { margin-top: 10px; }
 
@@ -60,3 +80,15 @@
 .cq-tags:empty { display: none; }
 .cq-tag { display: inline-flex; align-items: center; gap: 4px; padding: 5px 6px 5px 12px; border-radius: 99px; background: #2a1f0b; border: 1px solid rgba(var(--bb-accent-rgb, 255, 204, 0), .4); color: var(--bb-accent, #ffcc00); font: 700 .8rem system-ui, sans-serif; }
 .hf .cq-tag button { width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: rgba(var(--bb-accent-rgb, 255, 204, 0), .15); color: var(--bb-accent, #ffcc00); font-size: .9rem; line-height: 1; cursor: pointer; }
+
+/* Dec 5 2026 (Craft): three pills (date, time, difficulty) do not fit beside the task name on a phone, so the name gets the
+   whole first line (with the grip and the x) and the pills sit under it. Chapter rows are untouched. */
+#cq-tasks .df-cl-row:not(.chapter) { flex-wrap: wrap; padding-bottom: 8px; row-gap: 0; }
+#cq-tasks .df-cl-row:not(.chapter) .df-cl-text { flex: 1 1 calc(100% - 92px); }
+#cq-tasks .df-cl-row:not(.chapter) .df-x { order: 2; }
+#cq-tasks .df-cl-row:not(.chapter) > .cq-date,
+#cq-tasks .df-cl-row:not(.chapter) > .cq-time,
+#cq-tasks .df-cl-row:not(.chapter) > .cq-diff { order: 3; }
+#cq-tasks .df-cl-row:not(.chapter) > .cq-date { margin-left: 34px; }
+#cq-tasks .df-cl-row:not(.chapter) > .cq-date,
+#cq-tasks .df-cl-row:not(.chapter) > .cq-time { margin-right: 0; }   /* the row's own gap spaces them */

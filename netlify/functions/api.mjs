@@ -11,7 +11,7 @@
 //      { op: 'add', kind: 'quest', label, objective?, category?, deadline?, focus?, tasks: [{ label, minutes?, difficulty?, module? }] }
 //      { op: 'add', kind: 'quest-task', questId | questTitle, label, minutes?, difficulty?, module? }
 // Dec 5 2026 (Craft): edit an existing quest task (it must name its quest):
-//      { op: 'update', kind: 'quest-task', questId | questTitle, id | label, fields: { label?, minutes?, difficulty?, module?, link? } }
+//      { op: 'update', kind: 'quest-task', questId | questTitle, id | label, fields: { label?, minutes?, difficulty?, module?, link?, deadline? } }
 //      { op: 'remove', kind: 'quest-task', questId | questTitle, id | label }      (a quest keeps at least one task)
 // Dec 5 2026 (Craft): more fields on add and update (the shapes are in ../lib/inbox.mjs):
 //      tags: ['a'] on dailies, To-Dos, habits (and a new quest) · checklist: ['step', ...] on dailies and To-Dos
@@ -57,7 +57,7 @@ export function summarize(state, now = new Date()) {
         // tick or see what a quest already holds before adding to it. "focus" is the quest in focus on Home.
         quests: (state.quests || []).map(q => ({ id: q.id, title: q.title || q.name || '', category: q.category || 'main', focus: q.id === state.activeQuestId,
             open: (q.tasks || []).filter(t => !t.completed).length, done: (q.tasks || []).filter(t => t.completed).length,
-            tasks: (q.tasks || []).map(t => ({ id: t.id, label: t.label || t.title || '', module: t.module || null, minutes: t.minutes || null, link: t.link || null, done: !!t.completed })) })),
+            tasks: (q.tasks || []).map(t => ({ id: t.id, label: t.label || t.title || '', module: t.module || null, minutes: t.minutes || null, link: t.link || null, deadline: t.deadline || null, done: !!t.completed })) })),
         updatedAt: state.updatedAt || null,
     };
 }
