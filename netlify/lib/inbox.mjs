@@ -32,6 +32,7 @@ function cleanQuest(o) {
         if (!row.label) return null;
         const m = mins(t.minutes); if (m) row.minutes = m;
         for (const k of ['difficulty', 'module']) { const v = str(t[k], 120); if (v) row[k] = v; }
+        if (t.link !== undefined) { if (!webLink(t.link)) return null; row.link = t.link.trim(); }   // Dec 5 2026 (Craft)
         tasks.push(row);
     }
     if (!tasks.length) return null;   // a quest is finished one task at a time: it needs at least one
@@ -40,11 +41,65 @@ function cleanQuest(o) {
     if (o.category === 'side' || o.category === 'main') out.category = o.category;
     if (typeof o.deadline === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.deadline)) out.deadline = o.deadline;
     if (o.focus === true) out.focus = true;
+    if (o.tags !== undefined) { const t = {}; if (!Array.isArray(o.tags) || !cleanExtras({ tags: o.tags }, 'daily', t)) return null; out.tags = t.tags; }   // Dec 5 2026 (Craft)
     const url = str(o.sourceUrl, 500);
     if (url && /^https?:\/\//i.test(url)) { out.sourceUrl = url; const sl = str(o.sourceLabel, 120); if (sl) out.sourceLabel = sl; }
     return out;
 }
 const DAY = /^\d{4}-\d{2}-\d{2}$/;   // Dec 4 2026 (Craft)
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+// Dec 5 2026 (Craft): MORE THINGS THE API CAN SET. Same names as the app's own forms:
+//   tags: ['health', ...]                          Dailies, To-Dos, Habits (a new quest too). [] clears them.
+//   checklist: ['Step one', { text, done }]        Dailies, To-Dos (the steps on a task). [] clears them.
+//   repeats: { type: 'daily'|'weekly'|'monthly', every?: 1-52, daysOfWeek?: [0-6] }  + startDate: 'YYYY-MM-DD'   Dailies only
+//   reminders: ['18:30', ...]                      Dailies, To-Dos (up to 5 times, HH:MM)
+//   dueTime: 'HH:MM'                               To-Dos (with a dueDate)
+//   resetCounter: 'daily'|'weekly'|'monthly'       Habits
+//   link: 'https://...'                            quest tasks ('' clears it)
+// A value that is the wrong shape REFUSES the whole change (so a bad schedule is never half-applied).
+export const MAX_CHECKLIST = 50, MAX_REMINDERS = 5, MAX_TAGS = 20;
+const webLink = (v) => typeof v === 'string' && /^https?:\/\/\S+$/i.test(v.trim()) && v.trim().length <= 500;
+function cleanExtras(src, kind, out) {
+    const has = (k) => src[k] !== undefined;
+    const only = (k, kinds) => !has(k) || kinds.includes(kind);
+    if (!only('checklist', ['daily', 'todo']) || !only('reminders', ['daily', 'todo']) || !only('repeats', ['daily']) || !only('startDate', ['daily'])
+        || !only('dueTime', ['todo']) || !only('resetCounter', ['habit']) || !only('link', ['quest-task']) || !only('tags', ['daily', 'todo', 'habit'])) return false;
+    if (has('tags')) {
+        if (!Array.isArray(src.tags)) return false;
+        out.tags = [...new Set(src.tags.map(t => str(String(t), 40)).filter(Boolean).map(t => t.replace(/^#+/, '')).filter(Boolean))].slice(0, MAX_TAGS);
+    }
+    if (has('checklist')) {
+        if (!Array.isArray(src.checklist) || src.checklist.length > MAX_CHECKLIST) return false;
+        const rows = [];
+        for (const c of src.checklist) {
+            const text = str(typeof c === 'string' ? c : c && c.text, 200);
+            if (!text) return false;
+            rows.push({ text, done: !!(c && typeof c === 'object' && c.done === true) });
+        }
+        out.checklist = rows;
+    }
+    if (has('reminders')) {
+        if (!Array.isArray(src.reminders) || src.reminders.length > MAX_REMINDERS) return false;
+        const times = [];
+        for (const r of src.reminders) { const t = str(typeof r === 'string' ? r : r && r.time, 5); if (!t || !TIME.test(t)) return false; if (!times.includes(t)) times.push(t); }
+        out.reminders = times;
+    }
+    if (has('repeats')) {
+        const r = src.repeats;
+        if (!r || typeof r !== 'object' || !['daily', 'weekly', 'monthly'].includes(r.type)) return false;
+        const every = r.every == null ? 1 : Number(r.every);
+        if (!Number.isInteger(every) || every < 1 || every > 52) return false;
+        const days = r.daysOfWeek == null ? [] : r.daysOfWeek;
+        if (!Array.isArray(days) || days.some(d => !Number.isInteger(d) || d < 0 || d > 6)) return false;
+        if (r.type === 'weekly' && !days.length) return false;   // a weekly daily must say which days
+        out.repeats = { type: r.type, every, daysOfWeek: r.type === 'weekly' ? [...new Set(days)].sort() : [] };
+    }
+    if (has('startDate')) { if (typeof src.startDate !== 'string' || !DAY.test(src.startDate)) return false; out.startDate = src.startDate; }
+    if (has('dueTime')) { if (src.dueTime !== '' && !(typeof src.dueTime === 'string' && TIME.test(src.dueTime))) return false; out.dueTime = src.dueTime; }
+    if (has('resetCounter')) { if (!['daily', 'weekly', 'monthly'].includes(src.resetCounter)) return false; out.resetCounter = src.resetCounter; }
+    if (has('link')) { if (src.link !== '' && !webLink(src.link)) return false; out.link = src.link.trim(); }
+    return true;
+}
 export function cleanOp(o) {
     if (!o || typeof o !== 'object' || !OPS.includes(o.op)) return null;
     const kind = o.op === 'habit' ? 'habit' : o.kind;
@@ -59,10 +114,14 @@ export function cleanOp(o) {
     }
     if (o.minutes != null && Number.isFinite(Number(o.minutes))) out.minutes = Math.max(1, Math.min(600, Math.round(Number(o.minutes))));
     if (o.op === 'habit') out.dir = o.dir === '-' || o.dir === 'down' ? '-' : '+';
+    if (o.op === 'add' && !cleanExtras(o, kind, out)) return null;   // Dec 5 2026 (Craft): tags, steps, repeats, reminders...
+    // Dec 5 2026 (Craft): a quest task can be deleted, but only when its quest is named (never by a name alone).
+    if (o.op === 'remove' && kind === 'quest-task' && !out.questId && !out.questTitle) return null;
     if (o.op === 'update' && o.fields && typeof o.fields === 'object') {
         out.fields = {};
         for (const k of ['label', 'notes', 'difficulty', 'dueDate']) { const v = str(o.fields[k], k === 'notes' ? 2000 : 200); if (v === undefined || (k === 'dueDate' && v && !DAY.test(v))) continue; out.fields[k] = v; }
         if (o.fields.minutes != null && Number.isFinite(Number(o.fields.minutes))) out.fields.minutes = Math.max(1, Math.min(600, Math.round(Number(o.fields.minutes))));
+        if (!cleanExtras(o.fields, kind, out.fields)) return null;   // Dec 5 2026 (Craft)
         // Dec 5 2026 (Craft): EDIT A QUEST TASK. It may change its name, difficulty, minutes and part (module). It must say which
         // quest it is in, so two quests with a task of the same name can never be mixed up. A quest task has no notes or due date.
         if (kind === 'quest-task') {

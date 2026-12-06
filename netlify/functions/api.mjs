@@ -11,7 +11,12 @@
 //      { op: 'add', kind: 'quest', label, objective?, category?, deadline?, focus?, tasks: [{ label, minutes?, difficulty?, module? }] }
 //      { op: 'add', kind: 'quest-task', questId | questTitle, label, minutes?, difficulty?, module? }
 // Dec 5 2026 (Craft): edit an existing quest task (it must name its quest):
-//      { op: 'update', kind: 'quest-task', questId | questTitle, id | label, fields: { label?, minutes?, difficulty?, module? } }
+//      { op: 'update', kind: 'quest-task', questId | questTitle, id | label, fields: { label?, minutes?, difficulty?, module?, link? } }
+//      { op: 'remove', kind: 'quest-task', questId | questTitle, id | label }      (a quest keeps at least one task)
+// Dec 5 2026 (Craft): more fields on add and update (the shapes are in ../lib/inbox.mjs):
+//      tags: ['a'] on dailies, To-Dos, habits (and a new quest) · checklist: ['step', ...] on dailies and To-Dos
+//      repeats: { type: 'daily'|'weekly'|'monthly', every?, daysOfWeek? } + startDate on dailies · reminders: ['18:30'] on dailies and To-Dos
+//      dueTime: 'HH:MM' on To-Dos · resetCounter: 'daily'|'weekly'|'monthly' on habits · link on quest tasks (also inside a new quest's tasks)
 import { randomUUID } from 'node:crypto';
 import { json, readLatest, plain } from '../lib/cloud-store.mjs';
 import { keys, hashKey, validKey, cleanOp, addToInbox, readInbox } from '../lib/inbox.mjs';
@@ -37,20 +42,22 @@ export function dayIn(timeZone, now = new Date()) {
 export function summarize(state, now = new Date()) {
     const day = dayIn(state.timeZone, now);
     const pick = (t) => ({ id: t.id, label: t.label || t.title || '', difficulty: t.difficulty || null, minutes: t.minutes || null });
+    // Dec 5 2026 (Craft): the summary also shows what the API can now set, so Claude can see it before changing it.
+    const more = (t) => ({ tags: t.tags || [], ...(Array.isArray(t.checklist) ? { checklist: t.checklist.map(c => ({ text: c.text, done: !!c.done })) } : {}), ...(Array.isArray(t.reminders) ? { reminders: t.reminders.map(r => r.time).filter(Boolean) } : {}) });
     const xp = [...(state.bonusXP || [])].reduce((n, b) => n + (Number(b.xp) || 0), 0);
     return {
         name: (state.user && state.user.name) || null,
         today: day,
         level: state.characterLevelBar && state.characterLevelBar.acknowledgedLevel || null,
         bonusXP: xp,
-        dailies: (state.dailyTasks || []).map(t => ({ ...pick(t), doneToday: (t.completedDates || []).includes(day) })),
-        todos: (state.todos || []).filter(t => !t.completed).map(t => ({ ...pick(t), dueDate: t.dueDate || null })),
-        habits: (state.habits || []).map(h => ({ ...pick(h), up: h.positive !== false, down: !!h.negative })),
+        dailies: (state.dailyTasks || []).map(t => ({ ...pick(t), ...more(t), repeats: t.repeats || null, startDate: t.startDate || null, doneToday: (t.completedDates || []).includes(day) })),
+        todos: (state.todos || []).filter(t => !t.completed).map(t => ({ ...pick(t), ...more(t), dueDate: t.dueDate || null, dueTime: t.dueTime || null })),
+        habits: (state.habits || []).map(h => ({ ...pick(h), tags: h.tags || [], resetCounter: h.resetCounter || 'daily', up: h.positive !== false, down: !!h.negative })),
         // Nov 26 2026 (Craft): each quest also lists its tasks (id, name, part, done), so Claude can find one to
         // tick or see what a quest already holds before adding to it. "focus" is the quest in focus on Home.
         quests: (state.quests || []).map(q => ({ id: q.id, title: q.title || q.name || '', category: q.category || 'main', focus: q.id === state.activeQuestId,
             open: (q.tasks || []).filter(t => !t.completed).length, done: (q.tasks || []).filter(t => t.completed).length,
-            tasks: (q.tasks || []).map(t => ({ id: t.id, label: t.label || t.title || '', module: t.module || null, minutes: t.minutes || null, done: !!t.completed })) })),
+            tasks: (q.tasks || []).map(t => ({ id: t.id, label: t.label || t.title || '', module: t.module || null, minutes: t.minutes || null, link: t.link || null, done: !!t.completed })) })),
         updatedAt: state.updatedAt || null,
     };
 }

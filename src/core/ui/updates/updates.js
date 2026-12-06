@@ -35,7 +35,7 @@ const WHATS_NEW = [
         { icon: '🐝', title: 'Bee Care moved into Hive Life', text: 'Need help now opens Hive Life. Tap a bee there to see what it needs and to Combine it. Assign fixes it.', href: 'features/hive-mind/hive-mind.html?view=life' },
         { icon: '✨', title: 'Workaholic is now Tireless', text: 'Bees with this trait get tired 25% slower while they work.', href: 'features/hive-mind/hive-mind.html?view=life' },
         // Dec 5 2026 (Craft): Claude can edit a quest task you already have.
-        { icon: '✏️', title: 'Claude can edit your quest tasks', text: 'Claude can rename a quest task, change its time or difficulty, or move it to another part. Logged and undoable.', href: 'features/quests/quests.html' },
+        { icon: '✏️', title: 'Claude can do more', text: 'Claude can edit and delete quest tasks, add links to them, and set tags, steps, repeat days, reminders, a due time and a habit counter. Logged and undoable.', href: 'features/quests/quests.html' },
         { icon: '🗺️', title: 'Claude can add quests', text: 'Ask Claude for a quest and it lands on your phone with every task. It can add a task to a quest you have too. Logged and undoable.', href: 'features/quests/quests.html' },
         // Nov 27 2026 (Craft): the progress floor (save-state.mjs, cloud-sync.js).
         { icon: '🛡️', title: 'Your level is protected', text: 'An older copy can no longer replace a save with more progress by mistake. BizzyBee shows both levels and asks first.', href: 'features/settings/settings.html' },

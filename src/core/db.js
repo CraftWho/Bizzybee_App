@@ -2964,6 +2964,10 @@ class DatabaseManager {
         };
         const day = todayISO();
         const results = [];
+        // Dec 5 2026 (Craft): steps and reminders sent by the API are plain text / times; give them ids like the app's own forms do.
+        const stamp36 = Date.now().toString(36);
+        const stepsOf = (rows, old = []) => rows.map((c, i) => ({ id: `chk-${stamp36}-${i}`, text: c.text, done: c.done || !!(old.find(x => x.text === c.text) || {}).done }));
+        const remindersOf = (times, old = []) => times.map((t, i) => ((old.find(r => r.time === t)) || { id: `rem-${stamp36}${i}`, time: t }));
         for (const o of ops) {
             let ok = false, why = '';
             try {
@@ -2972,22 +2976,24 @@ class DatabaseManager {
                 if (o.op === 'add') {
                     const base = { label: String(o.label || '').slice(0, 200), xp: xpForMinutes(minutes, diff), difficulty: diff, minutes, notes: o.notes || '' };
                     if (!base.label) why = 'No name';
-                    else if (o.kind === 'daily') { this.addDailyTask(base); ok = true; }
-                    else if (o.kind === 'todo') { this.addTodo({ ...base, dueDate: o.dueDate || null }); ok = true; }
-                    else if (o.kind === 'habit') { this.addHabit({ ...base, positive: true, negative: false }); ok = true; }
+                    else if (o.kind === 'daily') { this.addDailyTask({ ...base, tags: o.tags, checklist: o.checklist && stepsOf(o.checklist), startDate: o.startDate, repeats: o.repeats, reminders: o.reminders && remindersOf(o.reminders) }); ok = true; }
+                    else if (o.kind === 'todo') { this.addTodo({ ...base, dueDate: o.dueDate || null, dueTime: o.dueTime, tags: o.tags, checklist: o.checklist && stepsOf(o.checklist), reminders: o.reminders && remindersOf(o.reminders) }); ok = true; }
+                    else if (o.kind === 'habit') { this.addHabit({ ...base, positive: true, negative: false, tags: o.tags, resetCounter: o.resetCounter }); ok = true; }
                     // Nov 26 2026 (Craft): ADD A QUEST and ADD A TASK TO A QUEST (Claude API). Both go through the
                     // quest form's own code (saveQuestForm), so the result is the same as a quest typed in the app.
                     // A quest is NOT put in focus unless the request says focus: true. A second quest with the same
                     // name, or a second task with the same name in that quest, is refused: a repeated send makes no doubles.
                     else if (o.kind === 'quest') {
                         const row = (t) => { const d = DIFF[norm(t && t.difficulty)] || 'Easy', m = Number(t && t.minutes) > 0 ? Number(t.minutes) : 15;
-                            return { id: null, label: String((t && t.label) || '').trim().slice(0, 200), difficulty: d, minutes: m, xp: xpForMinutes(m, d), module: t && t.module ? String(t.module).trim().slice(0, 120) : null }; };
+                            return { id: null, label: String((t && t.label) || '').trim().slice(0, 200), difficulty: d, minutes: m, xp: xpForMinutes(m, d), module: t && t.module ? String(t.module).trim().slice(0, 120) : null, link: t && /^https?:\/\//i.test(String(t.link || '')) ? String(t.link).trim().slice(0, 500) : null }; };
                         const rows = (Array.isArray(o.tasks) ? o.tasks : []).slice(0, 100).map(row).filter(r => r.label);
                         if ((this.state.quests || []).some(q => norm(q.title || q.name) === norm(base.label))) why = 'A quest with that name already exists';
                         else if (!rows.length) why = 'A quest needs at least one task';
                         else {
                             const q = this.saveQuestForm(null, { title: base.label, objective: String(o.objective || o.notes || '').slice(0, 2000), category: o.category === 'side' ? 'side' : 'main',
-                                source: o.sourceUrl && /^https?:\/\//i.test(o.sourceUrl) ? { label: o.sourceLabel || o.sourceUrl, url: o.sourceUrl } : null, tasks: rows, makeActive: o.focus === true, deadline: o.deadline });
+                                source: o.sourceUrl && /^https?:\/\//i.test(o.sourceUrl) ? { label: o.sourceLabel || o.sourceUrl, url: o.sourceUrl } : null, tasks: rows, makeActive: o.focus === true, deadline: o.deadline, tags: o.tags });
+                            // Dec 5 2026 (Craft): saveQuestForm starts every new task with no link; put the sent links on (same order as the rows).
+                            if (q) rows.forEach((r, i) => { if (r.link && q.tasks[i]) q.tasks[i].link = r.link; });
                             // Two quests added in the same millisecond would share an id (it is made from the clock).
                             if (q && this.state.quests.filter(x => x.id === q.id).length > 1) {
                                 const old = q.id.toLowerCase(), id = `${q.id}-${this.state.quests.length}`;
@@ -3004,7 +3010,7 @@ class DatabaseManager {
                         else if ((q.tasks || []).some(t => norm(t.label || t.title) === norm(base.label))) why = 'That quest already has a task with that name';
                         else {
                             const mod = o.module ? String(o.module).trim().slice(0, 120) : null;
-                            const task = { id: `${q.id.toLowerCase()}-t${Date.now()}-${(q.tasks || []).length}`, label: base.label, ...(mod ? { module: mod } : {}), minutes, xp: base.xp, completed: false, dateCompleted: null, link: null, difficulty: diff };
+                            const task = { id: `${q.id.toLowerCase()}-t${Date.now()}-${(q.tasks || []).length}`, label: base.label, ...(mod ? { module: mod } : {}), minutes, xp: base.xp, completed: false, dateCompleted: null, link: o.link || null, difficulty: diff };
                             // Beside the other tasks of its part when the part exists, else at the end.
                             const list = q.tasks || (q.tasks = []);
                             let at = -1; if (mod) list.forEach((t, i) => { if (norm(t.module) === norm(mod)) at = i; });
@@ -3025,10 +3031,18 @@ class DatabaseManager {
                         else why = 'Habits use +/-';
                     } else if (o.op === 'habit') { this.bumpHabit(hit.id, o.dir === '-' ? 'negative' : 'positive'); ok = true; }
                     else if (o.op === 'remove') {
-                        if (o.kind === 'daily') this.removeDailyTask(hit.id); else if (o.kind === 'todo') this.removeTodo(hit.id); else if (o.kind === 'habit') this.removeHabit(hit.id); else { why = 'Not removable here'; }
+                        if (o.kind === 'daily') this.removeDailyTask(hit.id); else if (o.kind === 'todo') this.removeTodo(hit.id); else if (o.kind === 'habit') this.removeHabit(hit.id);
+                        // Dec 5 2026 (Craft): DELETE A QUEST TASK (the quest is named; a quest is never left with no task).
+                        else if (o.kind === 'quest-task') { if ((hit.q.tasks || []).length <= 1) why = 'A quest needs at least one task'; else this.removeTask(hit.q.id, hit.t.id); }
+                        else { why = 'Not removable here'; }
                         ok = !why;
                     } else if (o.op === 'update') {
                         const f = o.fields || {};
+                        const ex = {};   // Dec 5 2026 (Craft): tags, steps, repeats, reminders, due time, reset counter
+                        if ('tags' in f) ex.tags = f.tags;
+                        if ('checklist' in f) ex.checklist = stepsOf(f.checklist, hit.checklist || []);
+                        if ('reminders' in f) ex.reminders = remindersOf(f.reminders, hit.reminders || []);
+                        for (const k of ['repeats', 'startDate', 'dueTime', 'resetCounter']) if (k in f) ex[k] = f[k];
                         const src0 = o.kind === 'quest-task' ? hit.t : hit;   // Dec 5 2026 (Craft): a quest task sits inside { q, t }
                         const cur = { label: src0.label || src0.title, notes: src0.notes, difficulty: src0.difficulty, minutes: src0.minutes, xp: src0.xp };
                         const next = { ...cur, ...('label' in f ? { label: f.label } : {}), ...('notes' in f ? { notes: f.notes } : {}), ...('difficulty' in f ? { difficulty: DIFF[norm(f.difficulty)] || cur.difficulty } : {}), ...('minutes' in f ? { minutes: f.minutes } : {}) };
@@ -3039,10 +3053,11 @@ class DatabaseManager {
                             const q = hit.q, t = hit.t;
                             if (!o.questId && !o.questTitle) why = 'Say which quest the task is in';
                             else if ('label' in f && norm(f.label) !== norm(t.label || t.title) && (q.tasks || []).some(x => x !== t && norm(x.label || x.title) === norm(f.label))) why = 'That quest already has a task with that name';
-                            else if (!('label' in f) && !('difficulty' in f) && !('minutes' in f) && !('module' in f)) why = 'Nothing to change';
+                            else if (!('label' in f) && !('difficulty' in f) && !('minutes' in f) && !('module' in f) && !('link' in f)) why = 'Nothing to change';
                             else {
                                 if (!('label' in f) || !String(f.label || '').trim()) delete next.label;
                                 this.updateTask(q.id, t.id, { ...(next.label ? { label: next.label } : {}), ...(('difficulty' in f) ? { difficulty: next.difficulty } : {}), ...(('minutes' in f) ? { minutes: next.minutes } : {}), ...(('difficulty' in f || 'minutes' in f) ? { xp: next.xp } : {}) });   // a rename alone keeps its XP
+                                if ('link' in f) t.link = f.link || null;   // Dec 5 2026 (Craft): a task's link ('' clears it)
                                 if ('module' in f) {
                                     const mod = String(f.module || '').trim().slice(0, 120) || null;
                                     if (mod) t.module = mod; else delete t.module;
@@ -3054,9 +3069,9 @@ class DatabaseManager {
                                 }
                             }
                         }
-                        else if (o.kind === 'daily') this.updateDailyTask(hit.id, { ...hit, ...next });
-                        else if (o.kind === 'todo') this.updateTodo(hit.id, { ...hit, ...next, ...('dueDate' in f ? { dueDate: f.dueDate } : {}) });
-                        else if (o.kind === 'habit') this.updateHabit(hit.id, { ...hit, ...next });
+                        else if (o.kind === 'daily') this.updateDailyTask(hit.id, { ...hit, ...next, ...ex });
+                        else if (o.kind === 'todo') this.updateTodo(hit.id, { ...hit, ...next, ...ex, ...('dueDate' in f ? { dueDate: f.dueDate } : {}) });
+                        else if (o.kind === 'habit') this.updateHabit(hit.id, { ...hit, ...next, ...ex });
                         else why = 'Not editable here';
                         ok = !why;
                     }

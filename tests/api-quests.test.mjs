@@ -62,7 +62,7 @@ test('server: a new quest task must name its quest', () => {
 test('server: the summary lists each quest\'s tasks and which quest is in focus', () => {
     const s = summarize({ activeQuestId: 'Q1', quests: [{ id: 'Q1', title: 'One', category: 'main', tasks: [{ id: 'a', label: 'A', module: 'P', minutes: 10, completed: true }, { id: 'b', label: 'B' }] }, { id: 'Q2', title: 'Two', tasks: [] }] });
     assert.equal(s.quests[0].focus, true); assert.equal(s.quests[1].focus, false);
-    assert.deepEqual(s.quests[0].tasks, [{ id: 'a', label: 'A', module: 'P', minutes: 10, done: true }, { id: 'b', label: 'B', module: null, minutes: null, done: false }]);
+    assert.deepEqual(s.quests[0].tasks, [{ id: 'a', label: 'A', module: 'P', minutes: 10, link: null, done: true }, { id: 'b', label: 'B', module: null, minutes: null, link: null, done: false }]);
     assert.equal(s.quests[0].open, 1); assert.equal(s.quests[0].done, 1);
 });
 
