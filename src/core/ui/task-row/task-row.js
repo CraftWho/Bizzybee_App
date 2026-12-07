@@ -63,6 +63,14 @@ const TaskRow = {
         return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
     },
 
+    // Dec 7 2026: today's date by the "My day starts at" setting (db.js todayISO), as a plain Date at 12 AM.
+    todayDate() {
+        const iso = typeof todayISO === 'function' ? todayISO() : this.localISO(new Date());
+        const [y, m, d] = iso.split('-').map(Number);
+        return new Date(y, m - 1, d);
+    },
+    today() { return this.localISO(this.todayDate()); },
+
     shortDate(iso) {
         const [y, m, d] = String(iso).slice(0, 10).split('-').map(Number);
         const date = new Date(y, m - 1, d);
@@ -71,13 +79,12 @@ const TaskRow = {
 
     daysUntil(iso) {
         const [y, m, d] = String(iso).split('-').map(Number);
-        const now = new Date();
-        return Math.round((new Date(y, m - 1, d) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
+        return Math.round((new Date(y, m - 1, d) - this.todayDate()) / 86400000);
     },
 
     // "Tomorrow", "Mon", or "Oct 21" - the next day a daily is due.
     nextDueLabel(task) {
-        const d = new Date();
+        const d = this.todayDate();
         for (let i = 1; i <= 400; i++) {
             d.setDate(d.getDate() + 1);
             if (isDailyDueOn(task, this.localISO(d))) {

@@ -279,7 +279,7 @@ function renderTabs() {
 
 function renderRing() {
     const data = todayData();
-    const today = TaskRow.localISO(new Date());
+    const today = TaskRow.today();
     const items = [
         ...data.dailies.map(t => t.completedToday),
         ...(data.quest ? (data.quest.tasks || []).map(t => t.completed) : []),

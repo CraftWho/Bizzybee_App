@@ -32,7 +32,7 @@ const EMPTY = {
 
 function renderTodos() {
     const lists = tabLists();
-    const today = TaskRow.localISO(new Date());
+    const today = TaskRow.today();
     const overdue = lists.active.filter(t => t.dueDate && t.dueDate < today).length;
     const dueToday = lists.active.filter(t => t.dueDate === today).length;
 

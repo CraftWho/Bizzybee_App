@@ -250,10 +250,21 @@ function localDayOf(value) {
     const s = String(value);
     if (s.length <= 10) return s.slice(0, 10);
     const ms = Date.parse(s);
-    return Number.isNaN(ms) ? s.slice(0, 10) : localISO(new Date(ms));
+    return Number.isNaN(ms) ? s.slice(0, 10) : localISO(new Date(ms - dayStartMin() * 60000));   // Dec 7 2026: a 3 AM finish belongs to the day that began at 7 AM
 }
+// Dec 7 2026 (Craft; asked for night shifts): "MY DAY STARTS AT". A new day used to begin at 12 AM, which splits a
+// night shift in two. Settings › Tracking can move the start to any whole hour from 12 AM to 12 PM (state.dayStartHour,
+// saved with everything else and synced). Left at 12 AM, nothing changes. Anything that asks "what day is it?" goes
+// through todayISO() or localDayOf(), so Dailies, streaks, To-Do due dates and Habit counters all follow it.
+function dayStartMin() {
+    try {
+        const h = Number(typeof Vault !== 'undefined' && Vault.state && Vault.state.dayStartHour);
+        return Number.isFinite(h) && h > 0 ? Math.min(12, Math.round(h)) * 60 : 0;
+    } catch { return 0; }   // Vault not built yet
+}
+const logicalNow = () => new Date(Date.now() - dayStartMin() * 60000);
 function todayISO() {
-    return localISO();
+    return localISO(logicalNow());
 }
 
 // Start-of-current-period ISO date for a Habit's Reset Counter cadence -
@@ -262,7 +273,7 @@ function todayISO() {
 // computed from it - XP totals, Skill Matrix contributions) is never
 // filtered by this and never resets. Week starts Sunday, matching the
 // daysOfWeek 0=Sun convention Dailies already use elsewhere in this file.
-function habitPeriodStartISO(resetCounter, now = new Date()) {
+function habitPeriodStartISO(resetCounter, now = logicalNow()) {
     if (resetCounter === 'weekly') {
         const start = new Date(now);
         start.setDate(start.getDate() - start.getDay());

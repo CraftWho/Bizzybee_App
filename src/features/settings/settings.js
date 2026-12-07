@@ -37,6 +37,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     initFolderBackup();
     initPasswordReset();
     initTimeTracking();
+    initDayStart();
     initHints();
     initPhoneFeatures();
     initAbout();
@@ -343,6 +344,24 @@ function initTimeTracking() {
     toggle.addEventListener('change', () => {
         localStorage.setItem('bizzybee_ask_time', toggle.checked ? 'on' : 'off');
         Toast.show(toggle.checked ? '⏱️ Will ask how long things take.' : 'Planned times will count.', 'positive');
+    });
+}
+
+// Dec 7 2026 (Craft; asked for night shifts): "My day starts at". The day used to roll over at 12 AM, which splits a night
+// shift in two. Pick the hour your day begins (7 AM when a night shift ends at 7). Saved with the rest of your save (state.dayStartHour).
+function initDayStart() {
+    const sel = document.getElementById('day-start-select'), note = document.getElementById('day-start-note');
+    if (!sel || !Vault.state) return;
+    const name = (h) => h === 0 ? '12 AM (midnight)' : h === 12 ? '12 PM (noon)' : `${h} AM`;
+    sel.innerHTML = Array.from({ length: 13 }, (_, h) => `<option value="${h}">${name(h)}</option>`).join('');
+    const cur = () => Math.min(12, Math.max(0, Math.round(Number(Vault.state.dayStartHour) || 0)));
+    const say = () => { note.textContent = cur() === 0 ? 'Dailies, streaks and due dates roll over at midnight.' : `Until ${name(cur())}, BizzyBee still counts it as the day before. Good for night shifts.`; };
+    sel.value = String(cur()); say();
+    sel.addEventListener('change', () => {
+        Vault.state.dayStartHour = Number(sel.value) || 0;
+        Vault.save();
+        say();
+        Toast.show(cur() === 0 ? 'Your day starts at midnight.' : `Your day now starts at ${name(cur())}.`, 'positive');
     });
 }
 
