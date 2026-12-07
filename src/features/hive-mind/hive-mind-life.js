@@ -405,7 +405,11 @@ function autoPanel() {
         if (id === 'rest') {
             const from = L.restFrom && BEE_CLASSES[L.restFrom];
             const P = Vault.autoSwapPrefs();
-            const note = `😴 ⚡${Math.round(L.stamina ?? 0)} now · Ready at ⚡${P.returnPct}`;
+            // Dec 7 2026 (Craft): say the bee's condition in words, then what it needs before it can go back to work.
+            const fe = beeFeeling(bee, todayISO());
+            const needs = (typeof beeNeeds === 'function' ? beeNeeds(bee) : []).map(n => `${n.need} (${n.value})`);
+            const cond = needs.length ? needs.join(', ') : fe.key === 'asleep' ? 'Resting, healthy' : fe.why;
+            const note = `${esc(cond)} · ⚡${Math.round(L.stamina ?? 0)} now, back at ⚡${P.returnPct}`;
             // Nov 30 2026 (Craft): every row has the same Assign button now (it was Return / Job here).
             if (from) return cardFor(bee, { job: L.restFrom, ...ASSIGN, note });
             // Nov 24 2026 (Craft; review fix): a title-locked bee rests in place, so it has no restFrom.
