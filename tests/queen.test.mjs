@@ -116,3 +116,10 @@ test('start my day: a new guard (under 3 days) cannot shield', async () => {
     assert.equal(v.getDayReview().guards.length, 0);
     assert.equal(v.finishDayReview({}).saves[0].by, 'lost');
 });
+
+test('start my day: checklist steps keep their text (steps are stored as "text")', async () => {
+    const { v } = harness({ dailyTasks: [daily('steps', { completedDates: [iso(-2)], checklist: [{ id: 's1', text: 'Drink water' }, { id: 's2', text: 'Eat eggs' }] })] });
+    await v.init();
+    const r = v.getDayReview();
+    assert.equal(JSON.stringify(r.dailies[0].checklist.map(c => c.label)), JSON.stringify(['Drink water', 'Eat eggs']));
+});

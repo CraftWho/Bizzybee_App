@@ -64,7 +64,7 @@ const ItemIntro = (() => {
         manager: { tutorial: true, icon: '👔', title: 'Your Manager bee', tip: 'Pick a Manager and let your hive run itself.',
             when: () => { const st = Vault.hiveAutoStatus && Vault.hiveAutoStatus(); return !!((st && st.on) || (Vault.autoSwapUnlocked && Vault.autoSwapUnlocked())); },
             reward: { coins: 30, pollen: 1 }, page: 'hive-mind', href: 'src/features/hive-mind/hive-mind.html',
-            tour: [{ sel: '.hl-auto', text: 'Auto-manage. Your Manager runs it on 5% of the XP you earn each night. Tap Change to pick a happy, rested Rare bee.' },
+            tour: [{ sel: '.hl-auto', text: 'Auto-manage. Your Manager runs it on a share of the XP you earn, as you earn it. Tap Change to pick a happy, rested Rare bee.' },
                 { sel: '.hl-swap-row', text: 'Auto-swap. Tired bees go rest and unhappy bees go play, then come back by themselves.' }] },
         combine: { tutorial: true, icon: '🧬', title: 'Combine bees', tip: 'Fuse two bees into a stronger one.',
             when: () => (Vault.getHiveBees ? Vault.getHiveBees().length : 0) >= 3, reward: { coins: 25 },

@@ -229,7 +229,7 @@ function managerPicker(done) {
     };
     bg.innerHTML = `<div class="hl-pick" role="dialog" aria-modal="true" aria-labelledby="hl-pick-t">
         <h3 id="hl-pick-t">👔 Pick your Manager</h3>
-        <p>A Rare or better bee. It runs auto on 5% of the XP you earn each night. Pick a happy, rested one.</p>
+        <p>A Rare or better bee. It runs auto on ${Vault.managerFeedPct()}% of the XP you earn, as you earn it. Pick a happy, rested one.</p>
         <div class="hl-pick-list">${cands.map(row).join('') || '<p>No Rare or better bee yet.</p>'}</div>
         <button type="button" class="hl-pick-x" data-close>Close</button></div>`;
     const close = () => { bg.remove(); document.removeEventListener('keydown', esc_); };
@@ -256,9 +256,9 @@ function autoPanel() {
         el.className = 'hl-auto' + (st.running || swap ? ' on' : '');
         let html = !st.on ? '' : st.running ? `<b>🤖 Auto-manage</b> · 👔 ${esc(L.name)}`
             : `<b>⏸ Auto-manage</b> · ${st.level === 'off' ? 'your Manager is resting' : st.stuck ? `${esc(st.stuck.name)} is tired` : 'no Manager'}`;
-        // Nov 21 2026 (Craft; approved): the Manager bee card. Runs on 5% of the XP you earn; burns 10 energy a day.
+        // Nov 21 2026 (Craft; approved): the Manager bee card. Runs on a share of the XP you earn, as you earn it; burns 10 energy a day.
         if (st.on) {
-            const m = st.manager, e = m ? Math.round(Number(m.energy) || 0) : 0;
+            const m = st.manager, e = m ? Math.round(Vault.managerEnergy()) : 0;
             const STEP = { full: ['Full speed', '#4cd27a'], slow: ['Tired: auto checks every 3 hours', '#ffcc00'], swap: ['Worn out: only swaps tired bees', '#ff8a3d'], off: ['Exhausted and resting: auto is off', '#ff5a5a'], none: ['No Manager', '#a8996f'] };
             const [said, col] = STEP[st.level] || STEP.none;
             const today = Vault.managerFeedToday ? Vault.managerFeedToday() : { xp: 0, feed: 0 };
@@ -266,7 +266,7 @@ function autoPanel() {
             html += m && m.bee ? `<div class="hl-mgr">
                 <div class="hl-mgr-top"><span class="hl-mgr-face">${esc(typeof beeFeeling === 'function' ? beeFeeling(m.bee).face : '🐝')}</span><span class="hl-mgr-n"><b>👔 ${esc(m.bee.name)}</b><small style="color:${col}">${said}</small></span><button type="button" class="hl-mgr-ch" data-mgr="pick">Change</button></div>
                 <div class="hl-mgr-bar" role="meter" aria-label="Manager energy" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${e}"><i style="width:${e}%;background:${col}"></i></div>
-                <small>⚡ ${e}/100 · eats ${Math.round(100 * 0.05)}% of your XP each night (tonight: +${today.feed} from ${today.xp} XP) · −10 a day${m.lastFeed ? ` · last night +${m.lastFeed.feed}` : ''}</small>
+                <small>⚡ ${e}/100 · eats ${Vault.managerFeedPct()}% of the XP you earn, as you earn it (today: +${today.feed} from ${today.xp} XP) · −10 a day${m.lastFeed ? ` · yesterday +${m.lastFeed.feed}` : ''}</small>
               </div>` : `<div class="hl-mgr"><small>👔 Pick a Rare or better bee to be your Manager. It runs auto on a share of the XP you earn.</small><button type="button" class="hl-mgr-ch" data-mgr="pick">Pick a Manager</button></div>`;
             // Nov 21 2026 (Craft): only the Manager shows here; "Change" opens a picker (no list of every bee).
         }

@@ -230,7 +230,7 @@ test('sim fixes: a sick Rescue bee walks itself to a bed; beds in use never shri
     assert.ok(total0 >= 2);
 });
 
-test('Manager bee: the Leader is promoted, eats 5% of daily XP, burns 10 a day, and its energy steps slow then stop auto', async () => {
+test('Manager bee: the Leader is promoted, eats 15% of daily XP, burns 10 a day, and its energy steps slow then stop auto', async () => {
     const { v } = world([bee('lead', { class: 'nurse', talent: 'nurse', rarity: 'Rare', life: life({}) }), bee('w', { class: 'collector', talent: 'collector', life: life({}) })], { autoManage: { on: true } });
     await v.init();
     Object.assign(B(v, 'lead'), { class: 'nurse', talent: 'nurse' });
@@ -239,7 +239,7 @@ test('Manager bee: the Leader is promoted, eats 5% of daily XP, burns 10 a day, 
     assert.equal(v.managerLevel(), 'full');
     assert.equal(v.setManager('w').ok, false);                       // Common bees can't manage
     const m = v.state.hive.manager;
-    v.doneOn = () => [{ xp: 200 }];                                  // 200 XP a day -> eats 10, burns 10
+    v.doneOn = () => [{ xp: 200 }];                                  // 200 XP a day -> eats 30, burns 10 (stays full)
     v._managerDay('2026-11-22'); assert.equal(m.energy, 100);
     v.doneOn = () => [];                                             // no XP for days
     for (let i = 0; i < 6; i++) v._managerDay('2026-11-2' + (3 + i));
@@ -249,8 +249,29 @@ test('Manager bee: the Leader is promoted, eats 5% of daily XP, burns 10 a day, 
     m.energy = 0;
     assert.equal(v.managerLevel(), 'off');
     assert.equal(v.hiveAutoStatus().running, false);
-    v.doneOn = () => [{ xp: 1200 }];                                 // a big day brings it back (+60 -10)
+    v.doneOn = () => [{ xp: 400 }];                                  // a big day brings it back (+60 -10)
     v._managerDay('2026-12-05'); assert.equal(m.energy, 50); assert.equal(v.managerLevel(), 'full');
     assert.ok(v.state.hive.lifeEvents.some(e => /back to full speed/.test(e.text)));
     assert.ok(v.state.hive.lifeEvents.some(e => /getting tired/.test(e.text)));
+});
+
+test('Manager bee: today\'s XP counts as it is earned, and nothing is counted twice at the new day (Dec 7 2026)', async () => {
+    const { v } = world([bee('lead', { class: 'nurse', talent: 'nurse', rarity: 'Rare', life: life({}) }), bee('w', { class: 'collector', talent: 'collector', life: life({}) })], { autoManage: { on: true } });
+    await v.init();
+    Object.assign(B(v, 'lead'), { class: 'nurse', talent: 'nurse' });
+    v._tendHive(noon());
+    const m = v.state.hive.manager;
+    m.energy = 0; v.doneOn = () => [];
+    assert.equal(v.managerLevel(), 'off');                           // 0 energy and no XP yet today: resting
+    assert.equal(v.hiveAutoStatus().running, false);
+    v.doneOn = () => [{ xp: 277 }];                                  // XP earned today: the Manager eats 15% of it right now
+    assert.equal(v.managerFeedToday().feed, 42);
+    assert.equal(v.managerEnergy(), 42);
+    assert.equal(v.managerLevel(), 'slow');
+    assert.equal(v.managerFeedPct(), 15);
+    v._managerDay('2026-12-08');                                     // the new day banks that share (0 - 10 + 42), once
+    assert.equal(m.energy, 32);
+    v.doneOn = () => [];
+    assert.equal(v.managerEnergy(), 32);
+    assert.equal(v.managerLevel(), 'slow');
 });

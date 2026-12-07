@@ -1675,10 +1675,13 @@ const BIRTH_TRAITS = {
 // 4-hour break when a fresh bee can take its place. Without a spare, a bored bee under 50 happiness takes its own
 // 4-hour break anyway (its job waits) and goes back to the same job when the break ends.
 // Nov 21 2026 (Craft; approved): THE MANAGER BEE. Your Leader is promoted to Manager and runs auto (Auto-manage
-// and Auto-swap). It runs on XP: each night it eats 5% of the XP you earned that day (you keep all your XP) and
-// burns 10 energy a day. Energy 50+: full speed. 25-49: slower (auto checks every 3 hours). 1-24: only swaps
-// tired bees, empty jobs stay empty. 0: it rests and auto stops until you earn XP again.
-const MANAGER = { feedPct: 0.05, drainPerDay: 10, slowBelow: 50, swapOnlyBelow: 25, start: 100 };
+// and Auto-swap). It runs on XP: it eats a share of the XP you earn (you keep all your XP) and burns 10 energy a
+// day. Energy 50+: full speed. 25-49: slower (auto checks every 3 hours). 1-24: only swaps tired bees, empty jobs
+// stay empty. 0: it rests and auto stops until you earn XP again.
+// Dec 7 2026 (Craft; approved): the share is 15% (was 5%, which only kept up at 200+ XP a day) and it counts AS YOU EARN
+// IT: today's share is added to the Manager's energy right away (managerEnergy), not tomorrow. At each new day the
+// share is banked into the stored energy and the 10 is taken off, so nothing is counted twice.
+const MANAGER = { feedPct: 0.15, drainPerDay: 10, slowBelow: 50, swapOnlyBelow: 25, start: 100 };
 const WORK_BORED = { days: 5, perHour: -1, breakHours: 4, breakBelow: 50 };
 const WORK_BORED_ON = false;   // Dec 4 2026 (Craft): off, see beeWorkBored
 // Nov 21 2026 (Craft): happiness counts for auto-swap too. Under the "Swap below" % a worker goes to play;
@@ -7053,9 +7056,19 @@ Object.assign(DatabaseManager.prototype, {
     managerLevel() {
         const m = this.hiveManager();
         if (!m || !m.bee) return 'none';
-        const e = Number(m.energy) || 0;
+        return this.managerLevelFor(this.managerEnergy());
+    },
+    managerLevelFor(energy) {
+        const e = Number(energy) || 0;
         return e >= MANAGER.slowBelow ? 'full' : e >= MANAGER.swapOnlyBelow ? 'slow' : e > 0 ? 'swap' : 'off';
     },
+    // Dec 7 2026 (Craft; approved): the energy you see and run on = the stored energy + the share of today's XP so far.
+    managerEnergy() {
+        const m = this.state && this.state.hive && this.state.hive.manager;
+        if (!m) return 0;
+        return Math.max(0, Math.min(100, (Number(m.energy) || 0) + this.managerFeedToday().feed));
+    },
+    managerFeedPct() { return Math.round(MANAGER.feedPct * 100); },
     managerCandidates() {
         const RANK = { Rare: 1, Epic: 2, Legendary: 3, Named: 4 };
         return this._lifeBees().filter(b => RANK[b.rarity] && !beeIsBrood(b) && !(b.life && b.life.faintedAt)).sort((a, b) => RANK[b.rarity] - RANK[a.rarity]);
@@ -7069,12 +7082,12 @@ Object.assign(DatabaseManager.prototype, {
         this.save();
         return { ok: true, bee: b };
     },
-    // XP the Manager will eat tonight (5% of today's XP). Your XP stays yours.
+    // XP the Manager has eaten today (a share of today's XP, counted as you earn it). Your XP stays yours.
     managerFeedToday(day = todayISO()) {
         const xp = typeof this.doneOn === 'function' ? Math.max(0, this.doneOn(day).reduce((n, x) => n + (Number(x.xp) || 0), 0)) : 0;
         return { xp, feed: Math.round(xp * MANAGER.feedPct) };
     },
-    // Each new day: eat yesterday's share, burn the daily energy, say when it crosses a step.
+    // Each new day: bank yesterday's share into the stored energy, burn the daily energy, say when it crosses a step.
     _managerDay(day) {
         const hv = this.state.hive, m = hv.manager;
         if (!m) return;
@@ -7082,10 +7095,10 @@ Object.assign(DatabaseManager.prototype, {
         if (!bee) { delete hv.manager; this._lifeEvent('auto', '👔 Your Manager bee is gone. Pick a new one in Hive Life.'); return; }
         const prev = shiftISODate(day, -1);
         const { xp, feed } = this.managerFeedToday(prev);
-        const before = this.managerLevel();
+        const before = this.managerLevelFor(m.energy);   // the log notes compare the STORED energy, as before the live feed
         m.energy = Math.max(0, Math.min(100, (Number(m.energy) || 0) - MANAGER.drainPerDay + feed));
         m.lastFeed = { day: prev, xp, feed };
-        const after = this.managerLevel();
+        const after = this.managerLevelFor(m.energy);
         if (before !== after) {
             const SAY = { full: 'is back to full speed', slow: 'is getting tired: auto checks every 3 hours', swap: 'is worn out: only swapping tired bees now', off: 'is exhausted and resting. Auto is off until you earn XP' };
             if (SAY[after]) this._lifeEvent('auto', `👔 ${bee.name} ${SAY[after]}.`, { beeId: bee.id });
@@ -8371,7 +8384,7 @@ Object.assign(DatabaseManager.prototype, {
         const dailies = (this.state.dailyTasks || []).filter(t =>
             (!t.startDate || t.startDate <= y) && isDailyDueOn(t, y)
             && !(t.completedDates || []).includes(y) && !(t.savedDates || []).includes(y))
-            .map(t => ({ id: t.id, label: t.label, difficulty: queenDifficulty(t), xp: t.xp, streak: computeDailyStreak(t, y), checklist: (t.checklist || []).map(i => ({ id: i.id, label: i.label })) }));
+            .map(t => ({ id: t.id, label: t.label, difficulty: queenDifficulty(t), xp: t.xp, streak: computeDailyStreak(t, y), checklist: (t.checklist || []).map(i => ({ id: i.id, label: i.text || i.label })) }));
         const todos = (this.state.todos || []).filter(t => !t.completed && t.dueDate === y)
             .map(t => ({ id: t.id, label: t.label, difficulty: queenDifficulty(t), xp: t.xp }));
         const guards = this._readyGuards(today);
